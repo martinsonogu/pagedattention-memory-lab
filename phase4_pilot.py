@@ -11,9 +11,13 @@ SEEDS = (20261117, 20261118, 20261119)
 LENGTHS = ("short", "medium", "long", "mixed")
 SPLITS = ("generation-heavy", "prompt-heavy")
 BUDGETS = (4096, 8192, 16384, 32768)
-# Illustrative, uncalibrated: per-iteration overhead 4 ticks, +1 tick per 2 decoding
-# requests, +1 tick per 64 prefill (or recomputed) tokens.
-COMPUTE = {"unit": None, "batch": StepCost(4, 1, 2, 1, 64)}
+# Vidur-derived GPU model proxy. See PHASE4_CALIBRATION.md for small-batch errors.
+# The unit baseline continues to use abstract ticks.
+MS_PER_TICK = 0.001
+BATCH_COST = StepCost(base=4184, decode_num=79574738468, decode_den=10**9,
+                      prefill_num=91880521123, prefill_den=10**9,
+                      context_num=80452574, context_den=10**9)
+COMPUTE = {"unit": None, "batch": BATCH_COST}
 POLICIES = {
     "fixed": dict(strategy="fixed", block_size=0),
     "paged16": dict(strategy="paged", block_size=16),

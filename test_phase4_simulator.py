@@ -40,6 +40,34 @@ class EquivalenceTests(unittest.TestCase):
         self.assertEqual(a["metrics"], b["metrics"])
 
 
+class ContextCostTests(unittest.TestCase):
+    def test_zero_context_preserves_nonunit_cost(self):
+        cost = StepCost(4, 1, 2, 1, 64)
+        self.assertEqual(cost.duration(3, 65), 8)
+        self.assertEqual(cost.duration(3, 65, 500000), 8)
+        requests = [Request(0, 40, 3), Request(1, 25, 2)]
+        old = simulate(requests, "paged", trace=True, step_cost=cost)
+        zero = simulate(requests, "paged", trace=True, step_cost=StepCost(4, 1, 2, 1, 64, 0, 7))
+        for field in ("metrics", "trace", "requests"):
+            self.assertEqual(old[field], zero[field])
+
+    def test_context_uses_residency_before_release(self):
+        cost = StepCost(context_num=1)
+        result = simulate([Request(0, 4, 3), Request(0, 2, 2)], "paged",
+                          trace=True, step_cost=cost)
+        steps = [(e["used_slots"], e["duration"]) for e in result["trace"]
+                 if e["event"] == "tick_end"]
+        self.assertEqual(steps, [(8, 9), (10, 11), (7, 8)])
+        self.assertEqual(result["metrics"]["makespan"], 28)
+
+    def test_context_rounding_and_validation(self):
+        cost = StepCost(context_num=1, context_den=3)
+        self.assertEqual([cost.duration(1, 0, n) for n in (0, 1, 3, 4)], [1, 2, 2, 3])
+        for bad in (dict(context_num=-1), dict(context_den=0), dict(context_num=True)):
+            with self.assertRaises(ValueError):
+                StepCost(**bad)
+
+
 class PolicyTests(unittest.TestCase):
     def check(self, result, requests):
         m = result["metrics"]

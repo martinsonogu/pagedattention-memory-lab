@@ -14,9 +14,12 @@ Additions, all opt-in:
               Evicted requests rejoin the HEAD of the queue, oldest first, and
               are re-admitted with their current length as a new prompt, so
               recomputation is charged through step_cost's prefill term.
-  step_cost   StepCost(base, decode_num, decode_den, prefill_num, prefill_den):
+  step_cost   StepCost(base, decode_num, decode_den, prefill_num, prefill_den,
+                       context_num=0, context_den=1):
               an iteration takes base + ceil(n_generated*decode_num/decode_den)
-              + ceil(prefill_tokens*prefill_num/prefill_den) ticks, where
+              + ceil(prefill_tokens*prefill_num/prefill_den)
+              + ceil(total_context_tokens*context_num/context_den) ticks.
+              Context counts used slots after growth and before release.
               prefill_tokens counts tokens admitted (including recomputation)
               at the start of that iteration. None means every iteration takes
               one tick and prefill is free, as in Phase 3.
@@ -39,6 +42,8 @@ class StepCost:
     decode_den: int = 1
     prefill_num: int = 0
     prefill_den: int = 1
+    context_num: int = 0
+    context_den: int = 1
 
     def __post_init__(self):
         _integer("base", self.base, 1)
@@ -46,11 +51,14 @@ class StepCost:
         _integer("decode_den", self.decode_den, 1)
         _integer("prefill_num", self.prefill_num)
         _integer("prefill_den", self.prefill_den, 1)
+        _integer("context_num", self.context_num)
+        _integer("context_den", self.context_den, 1)
 
-    def duration(self, generated, prefill_tokens):
+    def duration(self, generated, prefill_tokens, total_context_tokens=0):
         ceil = lambda a, b: -(-a // b)
         return (self.base + ceil(generated * self.decode_num, self.decode_den)
-                + ceil(prefill_tokens * self.prefill_num, self.prefill_den))
+                + ceil(prefill_tokens * self.prefill_num, self.prefill_den)
+                + ceil(total_context_tokens * self.context_num, self.context_den))
 
 
 def simulate(requests, strategy, budget=32768, maximum=2048,
@@ -249,7 +257,8 @@ def _replay(public, execution, strategy, budget, maximum, block_size,
 
         if outcomes[eligible[0]] != "generated" or len(outcomes) != len(eligible):
             raise RuntimeError("progress/accounting invariant violated")
-        duration = 1 if step_cost is None else step_cost.duration(generated, prefill_tokens)
+        duration = 1 if step_cost is None else step_cost.duration(
+            generated, prefill_tokens, total_used)
         steps += 1
         prefill_tokens_total += prefill_tokens
         preempted_ticks += sum(v == "preempted" for v in outcomes.values())
