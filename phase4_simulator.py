@@ -14,6 +14,7 @@ Additions, all opt-in:
               Evicted requests rejoin the HEAD of the queue, oldest first, and
               are re-admitted with their current length as a new prompt, so
               recomputation is charged through step_cost's prefill term.
+  max_num_seqs caps resident requests before FIFO admission.
   max_batched_tokens limits FIFO prefill work including recomputation.
   step_cost   LookupCost interpolates the versioned Vidur grid. Alternatively,
               StepCost(base, decode_num, decode_den, prefill_num, prefill_den,
@@ -66,7 +67,8 @@ class StepCost:
 
 def simulate(requests, strategy, budget=32768, maximum=2048,
              block_size=16, compute_budget=None, trace=False, *,
-             watermark=0, preemption=None, step_cost=None, max_batched_tokens=None):
+             watermark=0, preemption=None, step_cost=None, max_batched_tokens=None,
+             max_num_seqs=None):
     if strategy not in ("fixed", "paged"):
         raise ValueError("strategy must be fixed or paged")
     _integer("budget", budget, 1)
@@ -74,6 +76,8 @@ def simulate(requests, strategy, budget=32768, maximum=2048,
     _integer("block_size", block_size)
     if strategy == "paged" and block_size not in (8, 16, 32):
         raise ValueError("paged block_size must be 8, 16, or 32")
+    if max_num_seqs is not None:
+        _integer("max_num_seqs", max_num_seqs, 1)
     if max_batched_tokens is not None:
         _integer("max_batched_tokens", max_batched_tokens, 1)
     if compute_budget is not None:
@@ -99,11 +103,11 @@ def simulate(requests, strategy, budget=32768, maximum=2048,
             raise ValueError("request exceeds maximum")
     public = [_PublicRequest(i, r.arrival, r.prompt) for i, r in enumerate(requests)]
     return _replay(public, _Execution(requests), strategy, budget, maximum, block_size,
-                   compute_budget, reserve, trace, watermark, preemption, step_cost, max_batched_tokens)
+                   compute_budget, reserve, trace, watermark, preemption, step_cost, max_batched_tokens, max_num_seqs)
 
 
 def _replay(public, execution, strategy, budget, maximum, block_size,
-            compute_budget, reserve, tracing, watermark, preemption, step_cost, max_batched_tokens):
+            compute_budget, reserve, tracing, watermark, preemption, step_cost, max_batched_tokens, max_num_seqs):
     pending = deque(sorted(public, key=lambda r: (r.arrival, r.request_id)))
     queue = deque()
     active = {}  # Insertion order is admission order.
@@ -119,6 +123,7 @@ def _replay(public, execution, strategy, budget, maximum, block_size,
     tick = peak_allocated = peak_used = peak_active = 0
     allocated_ticks = used_ticks = headroom_ticks = eligible_ticks = queue_ticks = 0
     steps = prefill_tokens_total = preempted_ticks = 0
+    sequence_blocks = prefill_blocks = 0
     blocked = {"physical_capacity": 0, "protected_headroom": 0}
 
     def allocation(length):
@@ -180,11 +185,17 @@ def _replay(public, execution, strategy, budget, maximum, block_size,
                 snapshot("arrival", request.request_id)
         prefill_tokens = 0
         while queue:
+            if max_num_seqs is not None and len(active) >= max_num_seqs:
+                sequence_blocks += 1
+                if tracing:
+                    snapshot("admission_blocked", queue[0].request_id, reason="max_num_seqs")
+                break
             candidate = queue[0]
             if max_batched_tokens is not None:
                 if candidate.prompt > max_batched_tokens:
                     raise ValueError("prompt or recomputation exceeds max_batched_tokens")
                 if prefill_tokens + candidate.prompt > max_batched_tokens:
+                    prefill_blocks += 1
                     break
             required = allocation(candidate.prompt)
             allocated, _, headroom, oldest = memory()
@@ -322,6 +333,8 @@ def _replay(public, execution, strategy, budget, maximum, block_size,
                    eligible_request_ticks=eligible_ticks,
                    physical_capacity_stalls=physical, protected_headroom_stalls=protected,
                    growth_stall_request_ticks=physical + protected, compute_deferrals=deferred,
+                   admission_blocked_sequence_ticks=sequence_blocks,
+                   admission_blocked_prefill_ticks=prefill_blocks,
                    admission_blocked_physical_ticks=blocked["physical_capacity"],
                    admission_blocked_protection_ticks=blocked["protected_headroom"],
                    queue_request_ticks=queue_ticks, peak_active_requests=peak_active,
@@ -341,6 +354,7 @@ def _replay(public, execution, strategy, budget, maximum, block_size,
                             block_size=block_size if strategy == "paged" else 0,
                             compute_budget=compute_budget, watermark=watermark,
                             preemption=preemption, max_batched_tokens=max_batched_tokens,
+                            max_num_seqs=max_num_seqs,
                             step_cost=(step_cost.config() if isinstance(step_cost, LookupCost) else
                                        None if step_cost is None else vars(step_cost).copy())),
                 metrics=metrics, requests=records, trace=events)

@@ -1,4 +1,4 @@
-// Optional pilot-only replay for sorted requests with positive outputs.
+// Optional Phase 4 replay for sorted requests with positive outputs.
 // Compile with -ffp-contract=off to match Python's interpolation arithmetic.
 #include <algorithm>
 #include <cmath>
@@ -17,15 +17,15 @@ static double mix(double a, double b, double t) {
 }
 
 struct Request {
-    long long arrival, first, end;
+    long long arrival, first, end, admission;
     int length, remaining, admitted;
 };
 
 extern "C" int replay(int count, Request *rows, int budget, int fixed, int preempt,
-                      int watermark, const int *shape, const int *axes, const double *grid,
+                      int watermark, int block, int cap, const int *shape, const int *axes, const double *grid,
                       double tick_ms, long long *stats) {
     const int *n = axes, *p = n+shape[0], *c = p+shape[1];
-    auto allocation = [=](int length) { return fixed ? 2048 : (length+15)/16*16; };
+    auto allocation = [=](int length) { return fixed ? 2048 : (length+block-1)/block*block; };
     std::deque<int> queue;
     std::vector<int> active, evicted;
     int next = 0, allocated = 0;
@@ -37,13 +37,19 @@ extern "C" int replay(int count, Request *rows, int budget, int fixed, int preem
             queue.push_back(next++);
         int prefill = 0;
         while (!queue.empty()) {
+            if (cap && (int)active.size() >= cap) { ++stats[5]; break; }
             int id = queue.front(), length = rows[id].length;
             int need = allocation(length);
             int reserve = active.empty() ? 2048-need :
                           2048-allocation(rows[active.front()].length)+watermark;
-            if (prefill+length > 4096 || allocated+need+reserve > budget) break;
+            if (prefill+length > 4096) { ++stats[6]; break; }
+            if (allocated+need+reserve > budget) {
+                ++stats[allocated+need > budget ? 7 : 8];
+                break;
+            }
             queue.pop_front();
             if (rows[id].admitted++) stats[3] += length;
+            else rows[id].admission = tick;
             prefill += length;
             allocated += need;
             active.push_back(id);
@@ -51,6 +57,8 @@ extern "C" int replay(int count, Request *rows, int budget, int fixed, int preem
         if (active.empty()) return 1;
         stats[0] = std::max(stats[0], (long long)active.size());
         int generated = 0, context = prefill;
+        const int eligible = active.size();
+        const long long stalls = stats[1];
         evicted.clear();
         for (int i=0; i<(int)active.size(); ++i) {
             auto &r = rows[active[i]];
@@ -61,7 +69,7 @@ extern "C" int replay(int count, Request *rows, int budget, int fixed, int preem
                     ++stats[1];
                     continue;
                 }
-                // A single 16-slot eviction always covers the growth delta.
+                // A single block eviction always covers the growth delta.
                 int victim = active.back();
                 active.pop_back();
                 allocated -= allocation(rows[victim].length);
@@ -75,6 +83,8 @@ extern "C" int replay(int count, Request *rows, int budget, int fixed, int preem
             --r.remaining;
             ++generated;
         }
+        if (!generated || generated+(int)evicted.size()+stats[1]-stalls != eligible ||
+            allocated+2048-allocation(rows[active.front()].length) > budget) return 1;
         if (generated<n[0] || generated>n[shape[0]-1] || prefill<p[0] ||
             prefill>p[shape[1]-1] || context<c[0] || context>c[shape[2]-1]) return 2;
         auto x = locate(n,shape[0],generated), y = locate(p,shape[1],prefill);

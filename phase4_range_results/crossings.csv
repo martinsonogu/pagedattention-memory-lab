@@ -1,0 +1,35 @@
+length,split,pattern,compute,wait_service_rps,p95_rps
+short,generation-heavy,poisson,batch,not reached,64
+short,generation-heavy,poisson,gpu,not reached,64
+short,generation-heavy,bursty,batch,not reached,64
+short,generation-heavy,bursty,gpu,not reached,64
+short,prompt-heavy,poisson,batch,4096,64
+short,prompt-heavy,poisson,gpu,2048,64
+short,prompt-heavy,bursty,batch,4096,64
+short,prompt-heavy,bursty,gpu,2048,64
+medium,generation-heavy,poisson,batch,not reached,8
+medium,generation-heavy,poisson,gpu,not reached,16
+medium,generation-heavy,bursty,batch,not reached,8
+medium,generation-heavy,bursty,gpu,not reached,16
+medium,prompt-heavy,poisson,batch,64,16
+medium,prompt-heavy,poisson,gpu,64,16
+medium,prompt-heavy,bursty,batch,64,16
+medium,prompt-heavy,bursty,gpu,64,16
+long,generation-heavy,poisson,batch,not reached,4
+long,generation-heavy,poisson,gpu,not reached,4
+long,generation-heavy,bursty,batch,not reached,4
+long,generation-heavy,bursty,gpu,not reached,4
+long,prompt-heavy,poisson,batch,16,4
+long,prompt-heavy,poisson,gpu,16,4
+long,prompt-heavy,bursty,batch,16,8
+long,prompt-heavy,bursty,gpu,16,8
+mixed,generation-heavy,poisson,batch,not reached,16
+mixed,generation-heavy,poisson,gpu,not reached,32
+mixed,generation-heavy,bursty,batch,not reached,16
+mixed,generation-heavy,bursty,gpu,not reached,32
+mixed,prompt-heavy,poisson,batch,128,16
+mixed,prompt-heavy,poisson,gpu,128,16
+mixed,prompt-heavy,bursty,batch,128,32
+mixed,prompt-heavy,bursty,gpu,128,32
+sharegpt,trace,azure,batch,not reached,16
+sharegpt,trace,azure,gpu,not reached,32

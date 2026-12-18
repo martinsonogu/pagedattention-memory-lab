@@ -30,7 +30,7 @@ def sweep_requests(seed, length, split, pattern, rate, ms_per_tick, count=600):
     """Scale a paired arrival stream, anchoring the first arrival at zero."""
     import random
 
-    if rate not in RATES or pattern not in PATTERNS or ms_per_tick <= 0:
+    if rate <= 0 or pattern not in PATTERNS or ms_per_tick <= 0:
         raise ValueError("invalid sweep rate, arrival pattern or tick")
     config = GeneratorConfig(seed=seed, length_regime=length, split_regime=split,
                              request_count=count)
@@ -44,7 +44,8 @@ def sweep_requests(seed, length, split, pattern, rate, ms_per_tick, count=600):
                 elapsed += rng.expovariate(1)
             arrival = int(elapsed * ticks_per_request)
         else:
-            # Groups of 32 at 256/s, with start-to-start period 32/rate.
-            arrival = int((i // 32) * 32 * ticks_per_request + (i % 32) * 1000 / (256 * ms_per_tick))
+            # Preserve the pilot peak, increasing it above 128/s to keep bursts distinct.
+            peak = max(256, 2*rate)
+            arrival = int((i // 32) * 32 * ticks_per_request + (i % 32) * 1000 / (peak * ms_per_tick))
         requests.append(Request(arrival, r.prompt, r.output))
     return requests

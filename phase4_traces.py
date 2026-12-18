@@ -100,8 +100,21 @@ def _arrivals(path):
         return sorted(_timestamp_ns(row["TIMESTAMP"] or "") for row in rows)
 
 
+def target_arrivals(requests, target_rate, ms_per_tick):
+    """Rescale elapsed times before rounding. Input arrivals may use any common unit."""
+    rate, tick = Fraction(str(target_rate)), Fraction(str(ms_per_tick))
+    if rate <= 0 or tick <= 0 or len(requests) < 2:
+        raise ValueError("positive target rate, tick and at least two arrivals required")
+    start = requests[0].arrival
+    span = requests[-1].arrival - start
+    if span <= 0:
+        raise ValueError("zero duration window")
+    factor = (len(requests)-1)*1000 / (rate*tick*span)
+    return [Request(int((r.arrival-start)*factor), r.prompt, r.output) for r in requests]
+
+
 def build(sharegpt, azure, *, seed, count, ms_per_tick, tokenizer_json=None,
-          allow_fallback=False, load_scale=1):
+          allow_fallback=False, load_scale=1, target_rate=None):
     """Return a simulator Request list and its reproducibility manifest."""
     if type(seed) is not int or type(count) is not int or count < 1:
         raise ValueError("expected an integer seed and a positive integer count")
@@ -118,19 +131,44 @@ def build(sharegpt, azure, *, seed, count, ms_per_tick, tokenizer_json=None,
     times = _arrivals(azure)
     if len(times) < count:
         raise ValueError(f"only {len(times)} Azure arrivals for count={count}")
+    if target_rate is not None and scale != 1:
+        raise ValueError("choose either load_scale or target_rate")
+    return _sample(pairs, times, stats, tokenizer, _digest(sharegpt), _digest(azure),
+                   seed, count, tick, scale, allow_fallback, target_rate)
+
+
+def _sample(pairs, times, stats, tokenizer, share_hash, azure_hash, seed, count,
+            tick, scale, allow_fallback, target_rate):
     sample = random.Random(f"{SCHEMA}:lengths:{seed}").sample(pairs, count)
     start = random.Random(f"{SCHEMA}:arrivals:{seed}").randrange(len(times) - count + 1)
     requests = []
     for i, (prompt, output) in enumerate(sample):
         elapsed = times[start + i] - times[start]
-        arrival = elapsed // (10**6 * tick * scale)
+        arrival = elapsed if target_rate is not None else elapsed // (10**6 * tick * scale)
         requests.append(Request(arrival, prompt, output))
     manifest = dict(seed=seed, count=count, maximum=MAXIMUM, ms_per_tick=str(tick),
                     allow_fallback=allow_fallback, load_scale=str(scale),
                     tokenizer=tokenizer, python=sys.version.split()[0],
-                    sharegpt=dict(stats, sha256=_digest(sharegpt)),
-                    azure=dict(rows=len(times), start=start, sha256=_digest(azure)))
+                    sharegpt=dict(stats, sha256=share_hash),
+                    azure=dict(rows=len(times), start=start, sha256=azure_hash))
+    if target_rate is not None:
+        requests = target_arrivals(requests, target_rate, tick)
+        manifest["target_rate"] = str(Fraction(str(target_rate)))
     return requests, manifest
+
+
+def build_windows(sharegpt, azure, tokenizer_json, seeds, folder):
+    """Tokenize once and preserve elapsed nanoseconds for all target rates."""
+    counter, tokenizer = _counter(tokenizer_json, False)
+    pairs, stats = _lengths(sharegpt, counter)
+    times = _arrivals(azure)
+    hashes = _digest(sharegpt), _digest(azure)
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    for seed in seeds:
+        rows, meta = _sample(pairs, times, stats, tokenizer, *hashes, seed, 600,
+                             Fraction(1, 10**6), Fraction(1), False, None)
+        print(seed, save(folder / f"{seed}.json", rows, meta), flush=True)
 
 
 def save(path, requests, manifest):
@@ -163,11 +201,14 @@ def main():
     parser.add_argument("--ms-per-tick", required=True)
     parser.add_argument("--tokenizer-json", help="local Llama-3 tokenizer.json")
     parser.add_argument("--allow-fallback", action="store_true")
-    parser.add_argument("--load-scale", default="1", help="positive arrival rate multiplier")
+    rates = parser.add_mutually_exclusive_group()
+    rates.add_argument("--target-rate", help="mean requests/s over the selected window")
+    rates.add_argument("--load-scale", default="1", help="positive arrival rate multiplier")
     args = parser.parse_args()
     requests, manifest = build(args.sharegpt, args.azure, seed=args.seed, count=args.count,
                                ms_per_tick=args.ms_per_tick, tokenizer_json=args.tokenizer_json,
-                               allow_fallback=args.allow_fallback, load_scale=args.load_scale)
+                               allow_fallback=args.allow_fallback, load_scale=args.load_scale,
+                               target_rate=args.target_rate)
     checksum = save(args.output, requests, manifest)
     print(json.dumps(dict(manifest, sha256=checksum), sort_keys=True))
 

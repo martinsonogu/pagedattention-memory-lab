@@ -63,3 +63,24 @@ The run used Python 3.12.3, tokenizers 0.21.4 and the [NousResearch Meta-Llama-3
 | Azure | `2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8` |
 | Tokenizer | `e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7` |
 | Workload payload | `f8535d8157b4f1d6dd194928a3d9f13e14bf7d2b1f25193d144f8477603a6864` |
+
+## Study 2 target rates and reusable windows
+
+Use `--target-rate 16` in place of `--load-scale` for a 16 requests/s window. The options are mutually exclusive. For n events at target λ, elapsed time to the last event becomes (n − 1)/λ seconds. Every offset from the first event is multiplied by the same factor before flooring to ticks. This preserves ties and relative gaps up to tick resolution. A window with no elapsed time cannot be rescaled.
+
+For Study 2, build the pilot and twenty study input windows once, outside the repository, with the same real tokenizer and source hashes listed above. The following command prepares only workload data. It never simulates conditions. It requires Python 3.12.3 and tokenizers 0.21.4 to reproduce the recorded file hashes.
+
+```sh
+export DATA work
+python3 - <<'PY'
+import os
+from pathlib import Path
+from phase4_traces import build_windows
+data = Path(os.environ["DATA"])
+build_windows(data/"ShareGPT_V3_unfiltered_cleaned_split.json",
+              data/"AzureLLMInferenceTrace_conv.csv", data/"tokenizer.json",
+              [20261117, *range(20261219, 20261239)], Path(os.environ["work"])/"windows")
+PY
+```
+
+[Window manifests](phase4_trace_manifests.json) record the input and output digests, Azure start indexes and tokenizer for all 21 files. Each contains 600 paired lengths and rebased nanosecond arrivals (`ms_per_tick=1/1000000`). All use `allow_fallback=false`. The runner verifies the file hashes and converts the original offsets directly to target-rate ticks at 0.001 ms/tick. Avoid applying `--target-rate` to these reusable source windows during building.
