@@ -1,171 +1,67 @@
-Exploratory Phase 4 pilot, excluded from inference
-batch = Llama-3-8B GPU + Llama-2-7B CPU proxy, unit = abstract one-tick control
-Equal weight per paired cell. A win is strictly lower than fixed.
+Exploratory Phase 4 load sweep, excluded from inference
+600 requests per cell. Latency ranks 100–500 inclusive (401), excluding 99 warm-up and 100 drain.
+Makespan in the raw CSV covers all 600. Each row below pairs 48 cells within pattern and rate.
+Fixed shows average seconds. Other policies show average paired % change versus fixed.
+Main includes the Llama-2 CPU proxy. Sensitivity uses the same GPU predictions alone.
 
-== arrival=dense compute=unit: mean % change vs fixed (wins/total) ==
-policy                         mean lat          p95 lat         makespan
-paged16                    +0.0%   0/96     +0.0%   0/96     +0.0%   0/96
-paged16_wm10               +0.0%   0/96     +0.0%   0/96     +0.0%   0/96
-paged16_preempt            +0.0%   0/96     +0.0%   0/96     +0.0%   0/96
-paged16_preempt_wm1        +0.0%   0/96     +0.0%   0/96     +0.0%   0/96
-  mean-latency % by length:
-    paged16                short    +0.0% medium    +0.0% long    +0.0% mixed    +0.0%
-    paged16_wm10           short    +0.0% medium    +0.0% long    +0.0% mixed    +0.0%
-    paged16_preempt        short    +0.0% medium    +0.0% long    +0.0% mixed    +0.0%
-    paged16_preempt_wm1    short    +0.0% medium    +0.0% long    +0.0% mixed    +0.0%
-  mean-latency % by split:
-    paged16                generation-heavy    +0.0% prompt-heavy    +0.0%
-    paged16_wm10           generation-heavy    +0.0% prompt-heavy    +0.0%
-    paged16_preempt        generation-heavy    +0.0% prompt-heavy    +0.0%
-    paged16_preempt_wm1    generation-heavy    +0.0% prompt-heavy    +0.0%
-  mean-latency % by budget:
-    paged16                4096    +0.0% 8192    +0.0% 16384    +0.0% 32768    +0.0%
-    paged16_wm10           4096    +0.0% 8192    +0.0% 16384    +0.0% 32768    +0.0%
-    paged16_preempt        4096    +0.0% 8192    +0.0% 16384    +0.0% 32768    +0.0%
-    paged16_preempt_wm1    4096    +0.0% 8192    +0.0% 16384    +0.0% 32768    +0.0%
+poisson (requests/s)                  Main                 GPU only
+Rate  Policy                    Mean        p95        Mean        p95
+ 0.5  fixed                    52.898s    86.730s    41.390s    67.941s
+ 0.5  paged16                  +23.97%    +24.91%    +28.28%    +29.33%
+ 0.5  paged16_preempt           -8.81%     -8.85%     -7.68%     -7.81%
+ 0.5  paged16_preempt_wm1       -8.89%     -8.94%     -7.76%     -7.88%
+   1  fixed                    94.028s   151.398s    73.434s   118.826s
+   1  paged16                   +4.73%     +5.53%     +6.76%     +8.08%
+   1  paged16_preempt          -20.80%    -20.27%    -19.54%    -18.47%
+   1  paged16_preempt_wm1      -20.87%    -20.34%    -19.63%    -18.57%
+   2  fixed                   130.048s   208.954s   108.863s   174.966s
+   2  paged16                 +139.38%   +141.28%   +133.59%   +140.97%
+   2  paged16_preempt          -21.41%    -21.12%    -20.45%    -19.87%
+   2  paged16_preempt_wm1      -21.77%    -21.46%    -20.82%    -20.31%
+   4  fixed                   155.497s   249.108s   131.749s   211.288s
+   4  paged16                 +104.60%   +102.95%   +111.71%   +110.15%
+   4  paged16_preempt          -39.66%    -37.05%    -35.25%    -32.69%
+   4  paged16_preempt_wm1      -40.41%    -37.84%    -36.21%    -33.74%
+   8  fixed                   178.872s   286.079s   153.486s   245.477s
+   8  paged16                 +136.86%   +132.43%    +99.24%    +98.35%
+   8  paged16_preempt          -49.22%    -47.58%    -50.05%    -48.58%
+   8  paged16_preempt_wm1      -50.74%    -49.19%    -51.39%    -49.97%
+  16  fixed                   193.664s   309.514s   167.853s   268.300s
+  16  paged16                 +156.06%   +144.43%   +154.39%   +144.18%
+  16  paged16_preempt          -55.10%    -52.82%    -53.12%    -50.50%
+  16  paged16_preempt_wm1      -57.50%    -55.30%    -55.79%    -53.23%
+  32  fixed                   202.450s   323.435s   176.504s   281.978s
+  32  paged16                 +168.49%   +153.73%   +156.92%   +141.83%
+  32  paged16_preempt          -55.78%    -54.39%    -55.56%    -54.07%
+  32  paged16_preempt_wm1      -58.42%    -57.15%    -58.47%    -57.10%
 
-== arrival=dense compute=batch: mean % change vs fixed (wins/total) ==
-policy                         mean lat          p95 lat         makespan
-paged16                   +64.5%  57/96    +48.6%  62/96    +43.3%  62/96
-paged16_wm10              +29.5%  67/96    +15.8%  66/96    +12.8%  67/96
-paged16_preempt           -50.6%  91/96    -51.7%  93/96    -50.7%  93/96
-paged16_preempt_wm1       -52.5%  93/96    -53.5%  93/96    -52.2%  93/96
-  mean-latency % by length:
-    paged16                short   -51.8% medium   +94.7% long  +193.7% mixed   +21.5%
-    paged16_wm10           short   -78.2% medium   +43.8% long  +169.4% mixed   -16.9%
-    paged16_preempt        short   -77.6% medium   -47.9% long   -22.3% mixed   -54.5%
-    paged16_preempt_wm1    short   -78.4% medium   -50.6% long   -24.0% mixed   -56.9%
-  mean-latency % by split:
-    paged16                generation-heavy  +165.0% prompt-heavy   -36.0%
-    paged16_wm10           generation-heavy   +95.5% prompt-heavy   -36.5%
-    paged16_preempt        generation-heavy   -64.4% prompt-heavy   -36.7%
-    paged16_preempt_wm1    generation-heavy   -65.5% prompt-heavy   -39.5%
-  mean-latency % by budget:
-    paged16                4096    +8.0% 8192   +64.6% 16384   +87.9% 32768   +97.6%
-    paged16_wm10           4096   -26.8% 8192    -7.7% 16384   +55.8% 32768   +96.7%
-    paged16_preempt        4096   -55.8% 8192   -58.8% 16384   -51.8% 32768   -35.8%
-    paged16_preempt_wm1    4096   -56.6% 8192   -60.4% 16384   -54.0% 32768   -39.0%
-
-== arrival=dense diagnostics (means) ==
-unit  fixed                 peak=           1 growth=           0 preemptions=           0 recomputed=           0
-unit  paged16               peak=           1 growth=           0 preemptions=           0 recomputed=           0
-unit  paged16_wm10          peak=           1 growth=           0 preemptions=           0 recomputed=           0
-unit  paged16_preempt       peak=           1 growth=           0 preemptions=           0 recomputed=           0
-unit  paged16_preempt_wm1   peak=           1 growth=           0 preemptions=           0 recomputed=           0
-batch fixed                 peak=           8 growth=           0 preemptions=           0 recomputed=           0
-batch paged16               peak=          86 growth=   2,766,627 preemptions=           0 recomputed=           0
-batch paged16_wm10          peak=          76 growth=   1,391,271 preemptions=           0 recomputed=           0
-batch paged16_preempt       peak=          82 growth=           0 preemptions=         319 recomputed=      82,873
-batch paged16_preempt_wm1   peak=          82 growth=           0 preemptions=         194 recomputed=      44,845
-
-== arrival=moderate compute=unit: mean % change vs fixed (wins/total) ==
-policy                         mean lat          p95 lat         makespan
-paged16                    +0.0%   0/96     +0.0%   0/96     +0.0%   0/96
-paged16_wm10               +0.0%   0/96     +0.0%   0/96     +0.0%   0/96
-paged16_preempt            +0.0%   0/96     +0.0%   0/96     +0.0%   0/96
-paged16_preempt_wm1        +0.0%   0/96     +0.0%   0/96     +0.0%   0/96
-  mean-latency % by length:
-    paged16                short    +0.0% medium    +0.0% long    +0.0% mixed    +0.0%
-    paged16_wm10           short    +0.0% medium    +0.0% long    +0.0% mixed    +0.0%
-    paged16_preempt        short    +0.0% medium    +0.0% long    +0.0% mixed    +0.0%
-    paged16_preempt_wm1    short    +0.0% medium    +0.0% long    +0.0% mixed    +0.0%
-  mean-latency % by split:
-    paged16                generation-heavy    +0.0% prompt-heavy    +0.0%
-    paged16_wm10           generation-heavy    +0.0% prompt-heavy    +0.0%
-    paged16_preempt        generation-heavy    +0.0% prompt-heavy    +0.0%
-    paged16_preempt_wm1    generation-heavy    +0.0% prompt-heavy    +0.0%
-  mean-latency % by budget:
-    paged16                4096    +0.0% 8192    +0.0% 16384    +0.0% 32768    +0.0%
-    paged16_wm10           4096    +0.0% 8192    +0.0% 16384    +0.0% 32768    +0.0%
-    paged16_preempt        4096    +0.0% 8192    +0.0% 16384    +0.0% 32768    +0.0%
-    paged16_preempt_wm1    4096    +0.0% 8192    +0.0% 16384    +0.0% 32768    +0.0%
-
-== arrival=moderate compute=batch: mean % change vs fixed (wins/total) ==
-policy                         mean lat          p95 lat         makespan
-paged16                    +0.0%   0/96     +0.0%   0/96     +0.0%   0/96
-paged16_wm10               +0.0%   0/96     +0.0%   0/96     +0.0%   0/96
-paged16_preempt            +0.0%   0/96     +0.0%   0/96     +0.0%   0/96
-paged16_preempt_wm1        +0.0%   0/96     +0.0%   0/96     +0.0%   0/96
-  mean-latency % by length:
-    paged16                short    +0.0% medium    +0.0% long    +0.0% mixed    +0.0%
-    paged16_wm10           short    +0.0% medium    +0.0% long    +0.0% mixed    +0.0%
-    paged16_preempt        short    +0.0% medium    +0.0% long    +0.0% mixed    +0.0%
-    paged16_preempt_wm1    short    +0.0% medium    +0.0% long    +0.0% mixed    +0.0%
-  mean-latency % by split:
-    paged16                generation-heavy    +0.0% prompt-heavy    +0.0%
-    paged16_wm10           generation-heavy    +0.0% prompt-heavy    +0.0%
-    paged16_preempt        generation-heavy    +0.0% prompt-heavy    +0.0%
-    paged16_preempt_wm1    generation-heavy    +0.0% prompt-heavy    +0.0%
-  mean-latency % by budget:
-    paged16                4096    +0.0% 8192    +0.0% 16384    +0.0% 32768    +0.0%
-    paged16_wm10           4096    +0.0% 8192    +0.0% 16384    +0.0% 32768    +0.0%
-    paged16_preempt        4096    +0.0% 8192    +0.0% 16384    +0.0% 32768    +0.0%
-    paged16_preempt_wm1    4096    +0.0% 8192    +0.0% 16384    +0.0% 32768    +0.0%
-
-== arrival=moderate diagnostics (means) ==
-unit  fixed                 peak=           1 growth=           0 preemptions=           0 recomputed=           0
-unit  paged16               peak=           1 growth=           0 preemptions=           0 recomputed=           0
-unit  paged16_wm10          peak=           1 growth=           0 preemptions=           0 recomputed=           0
-unit  paged16_preempt       peak=           1 growth=           0 preemptions=           0 recomputed=           0
-unit  paged16_preempt_wm1   peak=           1 growth=           0 preemptions=           0 recomputed=           0
-batch fixed                 peak=           1 growth=           0 preemptions=           0 recomputed=           0
-batch paged16               peak=           1 growth=           0 preemptions=           0 recomputed=           0
-batch paged16_wm10          peak=           1 growth=           0 preemptions=           0 recomputed=           0
-batch paged16_preempt       peak=           1 growth=           0 preemptions=           0 recomputed=           0
-batch paged16_preempt_wm1   peak=           1 growth=           0 preemptions=           0 recomputed=           0
-
-== arrival=bursty compute=unit: mean % change vs fixed (wins/total) ==
-policy                         mean lat          p95 lat         makespan
-paged16                    +0.0%   0/96     +0.0%   0/96     +0.0%   0/96
-paged16_wm10               +0.0%   0/96     +0.0%   0/96     +0.0%   0/96
-paged16_preempt            +0.0%   0/96     +0.0%   0/96     +0.0%   0/96
-paged16_preempt_wm1        +0.0%   0/96     +0.0%   0/96     +0.0%   0/96
-  mean-latency % by length:
-    paged16                short    +0.0% medium    +0.0% long    +0.0% mixed    +0.0%
-    paged16_wm10           short    +0.0% medium    +0.0% long    +0.0% mixed    +0.0%
-    paged16_preempt        short    +0.0% medium    +0.0% long    +0.0% mixed    +0.0%
-    paged16_preempt_wm1    short    +0.0% medium    +0.0% long    +0.0% mixed    +0.0%
-  mean-latency % by split:
-    paged16                generation-heavy    +0.0% prompt-heavy    +0.0%
-    paged16_wm10           generation-heavy    +0.0% prompt-heavy    +0.0%
-    paged16_preempt        generation-heavy    +0.0% prompt-heavy    +0.0%
-    paged16_preempt_wm1    generation-heavy    +0.0% prompt-heavy    +0.0%
-  mean-latency % by budget:
-    paged16                4096    +0.0% 8192    +0.0% 16384    +0.0% 32768    +0.0%
-    paged16_wm10           4096    +0.0% 8192    +0.0% 16384    +0.0% 32768    +0.0%
-    paged16_preempt        4096    +0.0% 8192    +0.0% 16384    +0.0% 32768    +0.0%
-    paged16_preempt_wm1    4096    +0.0% 8192    +0.0% 16384    +0.0% 32768    +0.0%
-
-== arrival=bursty compute=batch: mean % change vs fixed (wins/total) ==
-policy                         mean lat          p95 lat         makespan
-paged16                   +38.8%  66/96    +37.0%  69/96    +42.5%  41/96
-paged16_wm10               -8.3%  76/96     -9.0%  81/96     +9.4%  49/96
-paged16_preempt           -43.1%  87/96    -43.8%  93/96    -15.5%  64/96
-paged16_preempt_wm1       -43.7%  88/96    -44.5%  93/96    -15.8%  62/96
-  mean-latency % by length:
-    paged16                short   -50.6% medium   +21.9% long  +201.1% mixed   -17.1%
-    paged16_wm10           short   -53.4% medium   -28.3% long   +85.3% mixed   -36.8%
-    paged16_preempt        short   -53.6% medium   -46.2% long   -25.0% mixed   -47.4%
-    paged16_preempt_wm1    short   -53.7% medium   -47.0% long   -26.4% mixed   -47.8%
-  mean-latency % by split:
-    paged16                generation-heavy  +100.9% prompt-heavy   -23.3%
-    paged16_wm10           generation-heavy    +3.2% prompt-heavy   -19.9%
-    paged16_preempt        generation-heavy   -60.4% prompt-heavy   -25.7%
-    paged16_preempt_wm1    generation-heavy   -61.0% prompt-heavy   -26.5%
-  mean-latency % by budget:
-    paged16                4096    +4.4% 8192   +41.0% 16384   +31.4% 32768   +78.3%
-    paged16_wm10           4096   -17.1% 8192   -19.6% 16384    -6.9% 32768   +10.3%
-    paged16_preempt        4096   -57.1% 8192   -57.7% 16384   -41.9% 32768   -15.5%
-    paged16_preempt_wm1    4096   -57.8% 8192   -58.5% 16384   -42.6% 32768   -16.1%
-
-== arrival=bursty diagnostics (means) ==
-unit  fixed                 peak=           1 growth=           0 preemptions=           0 recomputed=           0
-unit  paged16               peak=           1 growth=           0 preemptions=           0 recomputed=           0
-unit  paged16_wm10          peak=           1 growth=           0 preemptions=           0 recomputed=           0
-unit  paged16_preempt       peak=           1 growth=           0 preemptions=           0 recomputed=           0
-unit  paged16_preempt_wm1   peak=           1 growth=           0 preemptions=           0 recomputed=           0
-batch fixed                 peak=           8 growth=           0 preemptions=           0 recomputed=           0
-batch paged16               peak=          42 growth=   1,975,904 preemptions=           0 recomputed=           0
-batch paged16_wm10          peak=          28 growth=     298,205 preemptions=           0 recomputed=           0
-batch paged16_preempt       peak=          31 growth=           0 preemptions=         243 recomputed=      68,655
-batch paged16_preempt_wm1   peak=          30 growth=           0 preemptions=         150 recomputed=      36,018
+bursty (requests/s)                  Main                 GPU only
+Rate  Policy                    Mean        p95        Mean        p95
+ 0.5  fixed                    58.659s    95.151s    46.818s    75.956s
+ 0.5  paged16                 +145.59%   +162.26%    +98.29%   +123.26%
+ 0.5  paged16_preempt          -32.89%    -35.02%    -32.99%    -35.13%
+ 0.5  paged16_preempt_wm1      -33.50%    -35.65%    -33.63%    -35.80%
+   1  fixed                    97.323s   155.023s    76.566s   122.620s
+   1  paged16                 +206.06%   +224.13%   +227.15%   +282.19%
+   1  paged16_preempt          -38.28%    -39.94%    -36.68%    -38.15%
+   1  paged16_preempt_wm1      -38.83%    -40.50%    -37.29%    -38.80%
+   2  fixed                   132.808s   212.054s   111.473s   177.898s
+   2  paged16                 +131.09%   +129.83%   +138.38%   +138.77%
+   2  paged16_preempt          -37.85%    -39.27%    -37.38%    -39.21%
+   2  paged16_preempt_wm1      -38.61%    -40.03%    -38.22%    -40.11%
+   4  fixed                   157.053s   250.457s   133.322s   212.744s
+   4  paged16                 +101.72%    +97.73%   +106.25%   +102.45%
+   4  paged16_preempt          -44.33%    -44.44%    -42.59%    -42.66%
+   4  paged16_preempt_wm1      -45.36%    -45.52%    -43.85%    -44.02%
+   8  fixed                   179.813s   286.556s   154.379s   245.927s
+   8  paged16                 +137.61%   +134.51%   +102.00%   +102.79%
+   8  paged16_preempt          -50.85%    -50.55%    -51.09%    -50.77%
+   8  paged16_preempt_wm1      -52.28%    -52.04%    -52.43%    -52.20%
+  16  fixed                   194.146s   309.663s   168.341s   268.464s
+  16  paged16                 +155.04%   +143.35%   +154.64%   +144.55%
+  16  paged16_preempt          -55.10%    -52.79%    -53.10%    -50.48%
+  16  paged16_preempt_wm1      -57.42%    -55.39%    -55.75%    -53.21%
+  32  fixed                   202.697s   323.469s   176.746s   282.023s
+  32  paged16                 +166.51%   +152.30%   +157.31%   +142.17%
+  32  paged16_preempt          -55.28%    -53.89%    -54.87%    -53.44%
+  32  paged16_preempt_wm1      -58.09%    -56.67%    -58.05%    -56.67%

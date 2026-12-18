@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 
 from phase4_calibrate import grid
-from phase4_pilot import COMPUTE, MS_PER_TICK
+from phase4_pilot import BATCH_COST, MS_PER_TICK
 
 
 class CalibrationTests(unittest.TestCase):
@@ -20,8 +20,7 @@ class CalibrationTests(unittest.TestCase):
         self.assertTrue(np.all(y > 0))
         beta, _, rank, _ = np.linalg.lstsq(x, y, rcond=None)
         self.assertEqual(rank, 4)
-        cost = COMPUTE["linear"]
-        self.assertIsNone(COMPUTE["unit"])
+        cost = BATCH_COST
         self.assertEqual(cost.base, round(beta[0] / MS_PER_TICK))
         for name, slope in zip(("decode", "prefill", "context"), beta[1:]):
             den = getattr(cost, name + "_den")

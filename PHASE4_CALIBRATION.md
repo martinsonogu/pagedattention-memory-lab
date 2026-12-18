@@ -27,7 +27,7 @@ The rectangular grid needs padding where context is smaller than the new work. S
 
 The optional `max_batched_tokens` defaults to None. The pilot sets it to 4,096 for every policy and timing mode. Fresh and recomputed prompts share the same allowance. Admissions stop at the first prompt that would exceed the remaining allowance. A single prompt larger than the whole allowance raises an error because it could never advance in FIFO order. The simulator does not clamp or extrapolate beyond any lookup axis. A violating batch raises ValueError with the offending coordinate and limits.
 
-[LookupCost](phase4_lookup.py) uses linear distances in each enclosing cell, interpolating context, prefill, then decode. It takes one ceiling after dividing by 0.001 ms per tick. The simulator still defaults to one abstract tick when no cost is supplied. The pilot selects lookup for batch, retains unit as a control and accepts --compute linear for the earlier fit.
+[LookupCost](phase4_lookup.py) uses linear distances in each enclosing cell, interpolating context, prefill, then decode. It takes one ceiling after dividing by 0.001 ms per tick. The simulator still defaults to one abstract tick when no cost is supplied. The pilot runs two lookup settings. The main setting (`batch`) uses total time with host overheads. The sensitivity setting (`gpu`) uses [GPU-only times](phase4_vidur_gpu_v1.json) from `model_time_ms` on the same Vidur calls. Both share all fitted GPU models and grid nodes. The [GPU sidecar](phase4_vidur_gpu_v1.json.sha256) records SHA-256 `63dfae019ec8dae6f66286e8b9edb77d1491dbe66df520adaba4384a0ba4c1f9`. The regenerated main table matched the previous file byte for byte. The linear StepCost remains available for direct simulation.
 
 ## Held-out interpolation errors
 
@@ -43,15 +43,28 @@ Absolute relative errors use Vidur total time as the denominator. Percentiles us
 
 Worst triples in order are (2, 367, 4291), (59, 72, 44738) and (156, 346, 299694). At the first, interpolation gives 36.670 ms versus Vidur's 31.287 ms. Sparse interpolation across operator timing jumps still matters. These errors and the old linear in-sample errors use different targets and designs.
 
-## Arrival rates and capacity
+## Load sweep
 
-[phase4_synthetic.py](phase4_synthetic.py) reuses only Phase 3 prompt/output draws. Absolute arrival times are floored once after converting seconds by 1000 / ms_per_tick. Each regime begins at zero. The rates below are experimental choices, not traffic measurements.
+The [raw results](phase4_pilot_results.csv) contain 5,376 cells. Each combination of seeds 20261117–20261119, four length regimes, two splits, budgets 8,192 and 32,768, and two patterns runs at seven rates with both timing settings and four policies. The policies are fixed, paged16, paged16 with recomputation, and recomputation with a 1% watermark. All three seeds fit comfortably within the runtime limit. The seven-worker native sweep took about 46 seconds on this machine.
 
-- Moderate offers 0.05 requests/s (one every 20 seconds). At 512 slots per sequence a single decoder produces about 81 tokens/s. A typical 1,472-output long generation-heavy request therefore occupies roughly 18 seconds alone, before prefill. The average is light for shorter workloads, though the longest requests can overlap.
-- Dense offers 128 requests/s (one every 7.8125 ms). At the same per-sequence context the lookup yields about 626, 1,206, 2,080 and 3,250 decode tokens/s for 8, 16, 32 and 64 decoders respectively. A 64-output request stream already offers 8,192 output tokens/s before prefill. At 256 decoders the corresponding nominal rate is 6,262 tokens/s, requiring 131,072 slots, outside the pilot budgets. Dense deliberately stresses overload.
-- Bursty offers 32 requests at 256 requests/s every 16 seconds, a long-run mean of 2 requests/s. The 200-request pilot stops after a partial burst. With 1,472 outputs per request the long-run demand is about 2,944 output tokens/s, near the 64-decoder example, with transient overload and recovery gaps.
+[phase4_synthetic.py](phase4_synthetic.py) retains the three legacy regimes for direct use. The sweep pairs Phase 3 length draws across rates, patterns, budgets, policies and compute settings. Each stream starts at zero. Rates double from 0.5 through 32 requests/s. Poisson gaps use independent unit exponential draws from a seed-specific stream divided by the rate, reusing draws across rates. Bursts contain 32 requests at 256 requests/s, with starts every 32/rate seconds. This targets the specified long-run rate. The last burst contains 24 requests. Absolute times are floored to ticks once.
 
-Capacity examples are n × 1,000,000 / duration(n, 0, 512n) in tokens/s. They assume constant context, no stalls, no prefill and no recomputation. They are illustrative service slices, not sustainable mixed-workload throughput. The unit control uses the same arrival ticks and completes almost immediately relative to these gaps. Its absolute rates have no hardware interpretation.
+For scale, 16 concurrent decoders at 512 tokens each give about 1,206 tokens/s in the main lookup before prefill or stalls. At 1,472 outputs per request that implies roughly 0.82 requests/s, versus 18.8 requests/s at 64 outputs. The sweep spans both estimates. Even 0.5 requests/s can overload long generations at the smaller budget.
+
+Each cell runs 600 requests to completion. Latencies and time to first token use **one-based arrival ranks 100–500 inclusive** with stable input order for tied arrivals. The window contains 401 observations, excluding 99 warm-up and 100 drain requests. The nearest-rank p95 is the 381st sorted latency. Makespan and scheduler diagnostics cover the entire run.
+
+The [side-by-side summary](phase4_pilot_summary.txt) shows mean and p95 latency by pattern and rate. Fixed columns average the 48 cell metrics in seconds. Each other entry averages 48 paired percentage changes against the corresponding fixed cell. At 32 Poisson requests/s, preemption with the 1% watermark reduced mean and p95 latency by 58.42% and 57.15% with the host proxy, and by 58.47% and 57.10% with GPU time alone.
+
+[Per-workload saturation](phase4_saturation.csv) reports the first tested rate where fixed p95 strictly exceeds twice its own 0.5 requests/s value, separately for each seed, length, split, budget, pattern and timing setting. There is no interpolation between tested rates.
+
+| Pattern and compute | 1 | 2 | 4 | 8 | 16 | 32 | Not reached |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Poisson main | 9 | 0 | 18 | 6 | 9 | 3 | 3 |
+| Poisson GPU | 9 | 0 | 12 | 12 | 7 | 5 | 3 |
+| Bursty main | 9 | 0 | 8 | 16 | 9 | 3 | 3 |
+| Bursty GPU | 6 | 3 | 6 | 18 | 5 | 7 | 3 |
+
+All uncrossed cases were long generation-heavy workloads at 8,192 slots. Their main baseline p95 already exceeded 1,200 seconds. A missing crossing therefore gives no assurance of spare capacity.
 
 ## Rebuild and rerun
 
@@ -63,12 +76,15 @@ PYTHONPATH=. "$work/env/bin/python" "$repo/phase4_build_lookup.py" "$work" --cpu
 cd "$work"
 shasum -a 256 -c phase4_vidur_v1.json.sha256
 cmp phase4_vidur_v1.json "$repo/phase4_vidur_v1.json"
+shasum -a 256 -c phase4_vidur_gpu_v1.json.sha256
+cmp phase4_vidur_gpu_v1.json "$repo/phase4_vidur_gpu_v1.json"
 cd "$repo"
-python3 phase4_pilot.py --workers 6 --output "$work/pilot.csv"
-python3 phase4_summary.py "$work/pilot.csv" > "$work/summary.txt"
+c++ -std=c++17 -O3 -ffp-contract=off -shared -fPIC phase4_fast.cpp -o "$work/fast.so"
+python3 phase4_pilot.py --workers 7 --native "$work/fast.so" --output "$work/pilot.csv"
+python3 phase4_summary.py "$work/pilot.csv" "$work/saturation.csv" > "$work/summary.txt"
 ```
 
-The pilot uses three seeds, four length regimes, two splits, four budgets, five policies, three arrival schedules and two timing modes. Each comparison pairs 96 cells against fixed reservation within the same timing mode and schedule. A win is a strictly smaller metric. The summary averages paired percentages, with each cell weighted equally. See the [saved summary](phase4_pilot_summary.txt) for the complete comparisons.
+Omit the compile command and `--native` argument for the Python simulator. The optional [C++ implementation](phase4_fast.cpp) specializes the pilot for ordered arrivals, positive outputs, a 2,048-token maximum, a 4,096-token admission cap and 16-token pages. It returns per-request timing and full-run counters to the same Python aggregation code. The equivalence test compares these outputs across all policies and both compute settings.
 
 ## Previous linear calibration from Vidur operator profiles
 
@@ -115,7 +131,7 @@ Ordinary least squares with an intercept, using all grid rows. With t in millise
 
 Relative error is absolute prediction error divided by Vidur time. At (n, p, C) = (1, 0, 513), Vidur predicts 10.765961 ms and the line gives 4.304712 ms (4.306 ms after conversion). All 32 decode-only cases with at most 8 decoders have errors of 49.13–60.02%. Overall 413 rows exceed 10% and 154 exceed 20%. The maximum for p ≥ 1024 is 4.24% (rounded). Large prefills dominate the variance and mask the small-batch error. These statistics describe approximation of Vidur on the fitting grid, with no independent GPU validation. Vidur itself logged 109.35% in-sample mean absolute percentage error for its KV-save component, another source of uncertainty distinct from the linear fit.
 
-For the previous linear model choose 1 tick = 0.001 ms. Round the intercept to 4184 ticks. Express slopes in ticks with common denominator 1,000,000,000 and numerators 79,574,738,468 (decode), 91,880,521,123 (prefill) and 80,452,574 (context). Ceil each contribution independently as in StepCost. The maximum absolute difference from the line is 0.002776 ms. The unit baseline retains abstract time. The current lookup pilot supersedes the earlier illustrative results.
+For the previous linear model choose 1 tick = 0.001 ms. Round the intercept to 4184 ticks. Express slopes in ticks with common denominator 1,000,000,000 and numerators 79,574,738,468 (decode), 91,880,521,123 (prefill) and 80,452,574 (context). Ceil each contribution independently as in StepCost. The maximum absolute difference from the line is 0.002776 ms. The current lookup pilot supersedes the earlier illustrative results.
 
 ## Reproduction
 
@@ -165,13 +181,11 @@ Using the decimal label convention only, floor((80,000,000,000 − 16,060,522,49
 
 ### Pilot budgets
 
-Source: [phase4_pilot.py, BUDGETS at 77f41a45](phase4_pilot.py#L14). Multiply slots by 131,072 bytes, using 1 GiB = 2³⁰ bytes.
+Source: [phase4_pilot.py, BUDGETS](phase4_pilot.py). Multiply slots by 131,072 bytes, using 1 GiB = 2³⁰ bytes.
 
 | Aggregate slots | FP16 KV payload (GiB) |
 |---:|---:|
-| 4,096 | 0.5 |
 | 8,192 | 1 |
-| 16,384 | 2 |
 | 32,768 | 4 |
 
 Even the largest pilot budget is under 7% of the decimal weights-only ceiling. These are constrained aggregate slot budgets across requests. They cannot establish typical full-device memory pressure, a per-request context limit or measured GPU performance.

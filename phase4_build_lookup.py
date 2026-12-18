@@ -123,14 +123,27 @@ def generate(folder, cpu_path):
         for c in (512, 2048):
             t = times(1, 0, c)
             print(c, t.model_time_ms, t.total_time * 1000)
-        values = [[[times(n, p, c).total_time * 1000 for c in CONTEXT]
-                   for p in PREFILL] for n in DECODE]
+        def predict(n, p, c):
+            t = times(n, p, c)
+            return t.total_time * 1000, t.model_time_ms
+
+        predictions = {point: predict(*point) for point in product(*axes)}
+        def grid(index):
+            return [[[predictions[n, p, c][index] for c in CONTEXT]
+                     for p in PREFILL] for n in DECODE]
+        values = grid(0)
         data = dict(version=1, vidur=VIDUR, gpu_model=MODEL, cpu_proxy=HOST if cpu_path else None,
                     axes=axes, ms=values)
         path = folder / "phase4_vidur_v1.json"
         raw = (json.dumps(data, separators=(",", ":")) + "\n").encode()
         path.write_bytes(raw)
         Path(str(path) + ".sha256").write_text(hashlib.sha256(raw).hexdigest() + "  " + path.name + "\n")
+        gpu_path = folder / "phase4_vidur_gpu_v1.json"
+        gpu_raw = (json.dumps(dict(data, ms=grid(1), cpu_proxy=None),
+                              separators=(",", ":")) + "\n").encode()
+        gpu_path.write_bytes(gpu_raw)
+        Path(str(gpu_path) + ".sha256").write_text(
+            hashlib.sha256(gpu_raw).hexdigest() + "  " + gpu_path.name + "\n")
         cost = LookupCost(path)
         with (folder / "phase4_heldout_v1.csv").open("w", newline="") as f:
             writer = csv.writer(f, lineterminator="\n")
@@ -144,6 +157,6 @@ def generate(folder, cpu_path):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("output_dir", type=Path)
-    cli.add_argument("--cpu-profile", type=Path)
+    cli.add_argument("--cpu-profile", type=Path, required=True)
     args = cli.parse_args()
     generate(args.output_dir, args.cpu_profile)
