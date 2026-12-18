@@ -29,14 +29,23 @@ def _digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def _counter(tokenizer_json):
+LLAMA3_VOCAB_SHA256 = "81829a645c7a8bc93954b59ad94b6da0a0213b231d17846dd991cff80efdc09a"
+
+
+def _counter(tokenizer_json, allow_fallback):
     path = tokenizer_json or os.environ.get("LLAMA3_TOKENIZER_JSON")
     if not path:
+        if not allow_fallback:
+            raise ValueError("Llama-3 tokenizer required unless --allow-fallback is passed")
         pattern = re.compile(r"\w+|[^\w\s]")
         return lambda text: len(pattern.findall(text)), {"name": "unicode-word-punctuation-v1"}
     import tokenizers
 
     tokenizer = tokenizers.Tokenizer.from_file(str(path))
+    vocab = tokenizer.get_vocab(with_added_tokens=False)
+    digest = hashlib.sha256(json.dumps(vocab, sort_keys=True).encode()).hexdigest()
+    if digest != LLAMA3_VOCAB_SHA256 or tokenizer.token_to_id("<|begin_of_text|>") != 128000:
+        raise ValueError("expected Llama-3 tokenizer vocabulary")
     tokenizer.no_padding()
     tokenizer.no_truncation()
 
@@ -70,6 +79,7 @@ def _lengths(path, count_tokens):
         else:
             pairs.append((prompt, output))
     return pairs, dict(rows=len(rows), eligible=len(pairs), dropped_over_limit=dropped,
+                       dropped_share=dropped / len(rows) if rows else 0,
                        invalid=invalid)
 
 
@@ -90,14 +100,18 @@ def _arrivals(path):
         return sorted(_timestamp_ns(row["TIMESTAMP"] or "") for row in rows)
 
 
-def build(sharegpt, azure, *, seed, count, ms_per_tick, tokenizer_json=None):
+def build(sharegpt, azure, *, seed, count, ms_per_tick, tokenizer_json=None,
+          allow_fallback=False, load_scale=1):
     """Return a simulator Request list and its reproducibility manifest."""
     if type(seed) is not int or type(count) is not int or count < 1:
         raise ValueError("expected an integer seed and a positive integer count")
     tick = Fraction(str(ms_per_tick))
     if tick <= 0:
         raise ValueError("ms_per_tick must be positive")
-    counter, tokenizer = _counter(tokenizer_json)
+    scale = Fraction(str(load_scale))
+    if scale <= 0:
+        raise ValueError("load_scale must be positive")
+    counter, tokenizer = _counter(tokenizer_json, allow_fallback)
     pairs, stats = _lengths(sharegpt, counter)
     if len(pairs) < count:
         raise ValueError(f"insufficient ShareGPT requests for count={count}: {stats}")
@@ -109,9 +123,10 @@ def build(sharegpt, azure, *, seed, count, ms_per_tick, tokenizer_json=None):
     requests = []
     for i, (prompt, output) in enumerate(sample):
         elapsed = times[start + i] - times[start]
-        arrival = (elapsed * tick.denominator) // (10**6 * tick.numerator)
+        arrival = elapsed // (10**6 * tick * scale)
         requests.append(Request(arrival, prompt, output))
     manifest = dict(seed=seed, count=count, maximum=MAXIMUM, ms_per_tick=str(tick),
+                    allow_fallback=allow_fallback, load_scale=str(scale),
                     tokenizer=tokenizer, python=sys.version.split()[0],
                     sharegpt=dict(stats, sha256=_digest(sharegpt)),
                     azure=dict(rows=len(times), start=start, sha256=_digest(azure)))
@@ -147,9 +162,12 @@ def main():
     parser.add_argument("--count", required=True, type=int)
     parser.add_argument("--ms-per-tick", required=True)
     parser.add_argument("--tokenizer-json", help="local Llama-3 tokenizer.json")
+    parser.add_argument("--allow-fallback", action="store_true")
+    parser.add_argument("--load-scale", default="1", help="positive arrival rate multiplier")
     args = parser.parse_args()
     requests, manifest = build(args.sharegpt, args.azure, seed=args.seed, count=args.count,
-                               ms_per_tick=args.ms_per_tick, tokenizer_json=args.tokenizer_json)
+                               ms_per_tick=args.ms_per_tick, tokenizer_json=args.tokenizer_json,
+                               allow_fallback=args.allow_fallback, load_scale=args.load_scale)
     checksum = save(args.output, requests, manifest)
     print(json.dumps(dict(manifest, sha256=checksum), sort_keys=True))
 

@@ -51,14 +51,37 @@ class ContextCostTests(unittest.TestCase):
         for field in ("metrics", "trace", "requests"):
             self.assertEqual(old[field], zero[field])
 
-    def test_context_uses_residency_before_release(self):
+    def test_context_includes_prefill_and_progressing_lengths(self):
         cost = StepCost(context_num=1)
         result = simulate([Request(0, 4, 3), Request(0, 2, 2)], "paged",
                           trace=True, step_cost=cost)
         steps = [(e["used_slots"], e["duration"]) for e in result["trace"]
                  if e["event"] == "tick_end"]
-        self.assertEqual(steps, [(8, 9), (10, 11), (7, 8)])
-        self.assertEqual(result["metrics"]["makespan"], 28)
+        self.assertEqual(steps, [(8, 15), (10, 11), (7, 8)])
+        self.assertEqual(result["metrics"]["makespan"], 34)
+
+    def test_stalled_resident_excluded(self):
+        for prompt in (8, 16):
+            result = simulate([Request(0, 1, 3), Request(0, prompt, 1)], "paged",
+                              budget=24 + prompt, maximum=24, block_size=8,
+                              trace=True, step_cost=StepCost(context_num=1))
+            steps = [e for e in result["trace"] if e["event"] == "tick_end"]
+            self.assertEqual(steps[1]["duration"], 4)
+            self.assertEqual(result["metrics"]["growth_stall_request_ticks"], 3)
+
+    def test_recomputation_cannot_exceed_cap(self):
+        rows = [Request(0, 1, 4), Request(0, 7, 2)]
+        with self.assertRaisesRegex(ValueError, "recomputation"):
+            simulate(rows, "paged", budget=24, maximum=16, block_size=8,
+                     preemption="recompute", max_batched_tokens=7)
+
+    def test_prefill_fifo(self):
+        rows = [Request(0, n, 1) for n in (3, 2, 1)]
+        result = simulate(rows, "fixed", max_batched_tokens=4)
+        self.assertEqual([r["admission"] for r in result["requests"]], [0, 1, 1])
+        for cap in (0, True, 2):
+            with self.assertRaises(ValueError):
+                simulate(rows, "fixed", max_batched_tokens=cap)
 
     def test_context_rounding_and_validation(self):
         cost = StepCost(context_num=1, context_den=3)

@@ -20,7 +20,7 @@ class CalibrationTests(unittest.TestCase):
         self.assertTrue(np.all(y > 0))
         beta, _, rank, _ = np.linalg.lstsq(x, y, rcond=None)
         self.assertEqual(rank, 4)
-        cost = COMPUTE["batch"]
+        cost = COMPUTE["linear"]
         self.assertIsNone(COMPUTE["unit"])
         self.assertEqual(cost.base, round(beta[0] / MS_PER_TICK))
         for name, slope in zip(("decode", "prefill", "context"), beta[1:]):

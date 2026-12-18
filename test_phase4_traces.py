@@ -32,8 +32,19 @@ class TraceTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
-    def make(self, seed=1, count=3, tick="0.1"):
-        return build(self.share, self.azure, seed=seed, count=count, ms_per_tick=tick)
+    def make(self, seed=1, count=3, tick="0.1", scale=1):
+        return build(self.share, self.azure, seed=seed, count=count, ms_per_tick=tick,
+                     allow_fallback=True, load_scale=scale)
+
+    def test_required_tokenizer_and_scale(self):
+        with self.assertRaisesRegex(ValueError, "allow-fallback"):
+            build(self.share, self.azure, seed=1, count=3, ms_per_tick=1)
+        requests, meta = self.make(tick="0.0001", scale=2)
+        self.assertEqual([r.arrival for r in requests], [0, 499, 500])
+        self.assertTrue(meta["allow_fallback"])
+        self.assertEqual(meta["load_scale"], "2")
+        with self.assertRaises(ValueError):
+            self.make(scale=0)
 
     def test_precision_and_replay(self):
         requests, meta = self.make()
@@ -86,7 +97,13 @@ class TraceTests(unittest.TestCase):
         tokenizer.encode.return_value.ids = [4, 7]
         with patch.dict("sys.modules", tokenizers=library), patch.dict(
                 os.environ, LLAMA3_TOKENIZER_JSON=str(path)):
-            requests, meta = self.make()
+            tokenizer.get_vocab.return_value = {}
+            with self.assertRaisesRegex(ValueError, "vocabulary"):
+                self.make()
+            library.Tokenizer.from_file.reset_mock()
+            tokenizer.token_to_id.return_value = 128000
+            with patch("phase4_traces.LLAMA3_VOCAB_SHA256", hashlib.sha256(b"{}").hexdigest()):
+                requests, meta = self.make()
         library.Tokenizer.from_file.assert_called_once_with(str(path))
         tokenizer.no_padding.assert_called_once()
         tokenizer.no_truncation.assert_called_once()

@@ -14,12 +14,14 @@ Additions, all opt-in:
               Evicted requests rejoin the HEAD of the queue, oldest first, and
               are re-admitted with their current length as a new prompt, so
               recomputation is charged through step_cost's prefill term.
-  step_cost   StepCost(base, decode_num, decode_den, prefill_num, prefill_den,
+  max_batched_tokens limits FIFO prefill work including recomputation.
+  step_cost   LookupCost interpolates the versioned Vidur grid. Alternatively,
+              StepCost(base, decode_num, decode_den, prefill_num, prefill_den,
                        context_num=0, context_den=1):
               an iteration takes base + ceil(n_generated*decode_num/decode_den)
               + ceil(prefill_tokens*prefill_num/prefill_den)
               + ceil(total_context_tokens*context_num/context_den) ticks.
-              Context counts used slots after growth and before release.
+              Context sums post-growth lengths of successful decoders plus prefill.
               prefill_tokens counts tokens admitted (including recomputation)
               at the start of that iteration. None means every iteration takes
               one tick and prefill is free, as in Phase 3.
@@ -30,9 +32,10 @@ Ticks remain abstract simulator time, not GPU execution time.
 from collections import deque
 from dataclasses import dataclass
 
+from phase4_lookup import LookupCost
 from phase3_simulator import Request, _Execution, _PublicRequest, _Resident, _failure, _integer, _p95, rounded
 
-__all__ = ["Request", "StepCost", "rounded", "simulate"]
+__all__ = ["Request", "StepCost", "LookupCost", "rounded", "simulate"]
 
 
 @dataclass(frozen=True)
@@ -63,7 +66,7 @@ class StepCost:
 
 def simulate(requests, strategy, budget=32768, maximum=2048,
              block_size=16, compute_budget=None, trace=False, *,
-             watermark=0, preemption=None, step_cost=None):
+             watermark=0, preemption=None, step_cost=None, max_batched_tokens=None):
     if strategy not in ("fixed", "paged"):
         raise ValueError("strategy must be fixed or paged")
     _integer("budget", budget, 1)
@@ -71,6 +74,8 @@ def simulate(requests, strategy, budget=32768, maximum=2048,
     _integer("block_size", block_size)
     if strategy == "paged" and block_size not in (8, 16, 32):
         raise ValueError("paged block_size must be 8, 16, or 32")
+    if max_batched_tokens is not None:
+        _integer("max_batched_tokens", max_batched_tokens, 1)
     if compute_budget is not None:
         _integer("compute_budget", compute_budget, 1)
     if type(trace) is not bool:
@@ -78,8 +83,8 @@ def simulate(requests, strategy, budget=32768, maximum=2048,
     _integer("watermark", watermark)
     if preemption not in (None, "recompute"):
         raise ValueError("preemption must be None or 'recompute'")
-    if step_cost is not None and not isinstance(step_cost, StepCost):
-        raise ValueError("step_cost must be a StepCost or None")
+    if step_cost is not None and not isinstance(step_cost, (StepCost, LookupCost)):
+        raise ValueError("step_cost must be a StepCost, LookupCost or None")
     reserve = maximum if strategy == "fixed" else rounded(maximum, block_size)
     if budget < reserve:
         raise ValueError("budget cannot protect one worst-case request")
@@ -94,11 +99,11 @@ def simulate(requests, strategy, budget=32768, maximum=2048,
             raise ValueError("request exceeds maximum")
     public = [_PublicRequest(i, r.arrival, r.prompt) for i, r in enumerate(requests)]
     return _replay(public, _Execution(requests), strategy, budget, maximum, block_size,
-                   compute_budget, reserve, trace, watermark, preemption, step_cost)
+                   compute_budget, reserve, trace, watermark, preemption, step_cost, max_batched_tokens)
 
 
 def _replay(public, execution, strategy, budget, maximum, block_size,
-            compute_budget, reserve, tracing, watermark, preemption, step_cost):
+            compute_budget, reserve, tracing, watermark, preemption, step_cost, max_batched_tokens):
     pending = deque(sorted(public, key=lambda r: (r.arrival, r.request_id)))
     queue = deque()
     active = {}  # Insertion order is admission order.
@@ -176,6 +181,11 @@ def _replay(public, execution, strategy, budget, maximum, block_size,
         prefill_tokens = 0
         while queue:
             candidate = queue[0]
+            if max_batched_tokens is not None:
+                if candidate.prompt > max_batched_tokens:
+                    raise ValueError("prompt or recomputation exceeds max_batched_tokens")
+                if prefill_tokens + candidate.prompt > max_batched_tokens:
+                    break
             required = allocation(candidate.prompt)
             allocated, _, headroom, oldest = memory()
             prospective_headroom = headroom if oldest is not None else reserve - required
@@ -202,13 +212,14 @@ def _replay(public, execution, strategy, budget, maximum, block_size,
                 release(candidate.request_id, prompt_only=True)
 
         eligible = tuple(active)
-        if not eligible:
+        if not eligible and (not queue or not prefill_tokens):
             if queue:
                 raise RuntimeError("feasible queue cannot remain blocked with no active request")
             continue
         if tracing:
             snapshot("tick_begin", eligible_ids=eligible)
         generated = 0
+        context = prefill_tokens
         finished = []
         outcomes = {}
         evicted = []
@@ -249,16 +260,17 @@ def _replay(public, execution, strategy, budget, maximum, block_size,
             total_allocated += delta
             total_used += 1
             generated += 1
+            context += state.length
             record["generated_tokens"] += 1
             outcomes[request_id] = "generated"
             snapshot("generate", request_id)
             if execution.generate(request_id):
                 finished.append(request_id)
 
-        if outcomes[eligible[0]] != "generated" or len(outcomes) != len(eligible):
+        if (eligible and outcomes[eligible[0]] != "generated") or len(outcomes) != len(eligible):
             raise RuntimeError("progress/accounting invariant violated")
         duration = 1 if step_cost is None else step_cost.duration(
-            generated, prefill_tokens, total_used)
+            generated, prefill_tokens, context)
         steps += 1
         prefill_tokens_total += prefill_tokens
         preempted_ticks += sum(v == "preempted" for v in outcomes.values())
@@ -328,6 +340,7 @@ def _replay(public, execution, strategy, budget, maximum, block_size,
     return dict(config=dict(strategy=strategy, budget=budget, maximum=maximum,
                             block_size=block_size if strategy == "paged" else 0,
                             compute_budget=compute_budget, watermark=watermark,
-                            preemption=preemption,
-                            step_cost=None if step_cost is None else vars(step_cost).copy()),
+                            preemption=preemption, max_batched_tokens=max_batched_tokens,
+                            step_cost=(step_cost.config() if isinstance(step_cost, LookupCost) else
+                                       None if step_cost is None else vars(step_cost).copy())),
                 metrics=metrics, requests=records, trace=events)

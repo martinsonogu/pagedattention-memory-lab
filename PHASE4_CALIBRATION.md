@@ -1,6 +1,78 @@
-# Phase 4 calibration from Vidur operator profiles
+# Phase 4 lookup calibration v1
 
-**The constants are derived from Vidur's profiled operator times, not from end-to-end measurements.** They approximate a synthetic GPU model-time target. Phase 4 remains exploratory and excluded from inference. The largest relative errors occur in small decode-only batches.
+**Exploratory simulation, excluded from inference.** The batch pilot combines Llama-3-8B GPU operator predictions with five **Llama-2-7B host overhead proxies**. Neither the grid nor the held-out targets are measured end-to-end latencies. The previous linear GPU-only option is retained below for reproducibility.
+
+## Sources and scope
+
+The GPU source remains [Vidur at abae7f63aa857300f5cdc6f5e0d27860cd24721b](https://github.com/microsoft/vidur/tree/abae7f63aa857300f5cdc6f5e0d27860cd24721b). The FP16 model, A100, GPU profile digests, layer composition, seed and forest settings are documented in the linear section. The new build uses the same settings, with additional CPU training before attention training. This changes the seeded forest sequence slightly. The GPU-only values here use the new fit.
+
+Vidur implements scheduling, end-to-end sampling, input preparation, output processing and Ray communication in `vidur/execution_time_predictor/sklearn_execution_time_predictor.py` and sums them in `vidur/entities/execution_time.py::total_time`. The pinned tree has no CPU CSVs. The [historical A100 CPU table](https://github.com/microsoft/vidur/blob/6d98aa8f71696520acc603d87439e77cc78160a7/data/profiling/a100/cpu_overheads.csv) has no Llama-3-8B rows. Its SHA-256 is `79694db647120090f96192625c70d74dc79bd3c7e0bfcb053726413e2a25c548`.
+
+The calibration uses the historical meta-llama/Llama-2-7b-hf rows with tensor parallel degree 1 **for host work only**. Vidur fits the four median columns and ray_comm_time_mean by batch size (decode sequences plus prefill chunks). The 13 source rows span sizes 8–128. Smaller and larger batches use forest predictions beyond observed host support, including both single-request checks. This proxy cannot isolate the true Llama-3 scheduler, vocabulary, sampling or host-stack costs. There is no added constant CPU penalty beyond these terms.
+
+| Single decoder, no prefill, context | GPU ms | Llama-2 host proxy ms | Total ms | Rounded ticks |
+|---:|---:|---:|---:|---:|
+| 512 | 10.765449 | 1.576444 | 12.341892 | 12,342 |
+| 2,048 | 10.789289 | 1.576444 | 12.365732 | 12,366 |
+
+These are Vidur calls at grid nodes. The 64-token cache rounding yields the same key whether these two context lengths are read immediately before or after one decode increment. A single-decode time differs from the old fitted intercept, which represents a hypothetical zero-work batch.
+
+## Grid and interpolation
+
+[phase4_vidur_v1.json](phase4_vidur_v1.json) contains 50,864 total-time predictions (34 × 44 × 34) in milliseconds. [SHA-256 sidecar](phase4_vidur_v1.json.sha256) records `812e38710c6e03bb5e3dc09eb7bab49fb4a1b8e535100064476140c6ff748c7d`. Loading verifies the digest. Axes are ordered by successful decodes (1–256), new or recomputed prefill tokens (0–32,768), then total context tokens (0–500,000). The axis lists are explicit in the JSON and builder. Spacing is dense near small batches and approximately geometric for larger prefill and context sizes.
+
+At each node distribute max(0, context − prefill − decode) prior tokens evenly over decoders. Use fresh prefill chunks of at most 2,048 tokens, filling each before starting the next. Vidur combines chunk lengths through the rounded root sum of squares and applies the configured batching surcharge. For speed the builder asks Vidur for only the required attention feature keys. Vidur still trains the models and composes the batch time. The dense compute and batch prediction bounds are 33,024 tokens and 272 sequences.
+
+The rectangular grid needs padding where context is smaller than the new work. Such nodes use zero prior KV. Large-context, low-decode corners can exceed the profile's per-sequence cache range. Large chunks, small prefill sizes, extreme totals and some compute-token sums can also be outside the measured operator support. They are synthetic evaluations of the forests, not assertions of feasible GPU batches. Replay sums the post-growth lengths of successful decoders and adds all prefill tokens admitted this step. A request admitted and decoded in the same step contributes to both terms. Stalled, deferred and evicted residents contribute no decode context. Memory occupancy still counts all residents.
+
+The optional `max_batched_tokens` defaults to None. The pilot sets it to 4,096 for every policy and timing mode. Fresh and recomputed prompts share the same allowance. Admissions stop at the first prompt that would exceed the remaining allowance. A single prompt larger than the whole allowance raises an error because it could never advance in FIFO order. The simulator does not clamp or extrapolate beyond any lookup axis. A violating batch raises ValueError with the offending coordinate and limits.
+
+[LookupCost](phase4_lookup.py) uses linear distances in each enclosing cell, interpolating context, prefill, then decode. It takes one ceiling after dividing by 0.001 ms per tick. The simulator still defaults to one abstract tick when no cost is supplied. The pilot selects lookup for batch, retains unit as a control and accepts --compute linear for the earlier fit.
+
+## Held-out interpolation errors
+
+[phase4_heldout_v1.csv](phase4_heldout_v1.csv) contains 2,700 unique off-grid triples, generated independently of lookup values with seed 20261218. Each decode stratum has 300 decode-only points, 300 with 1–4,096 prefill tokens and 300 with 4,097–32,768. Integer counts are uniform within each band. Context is uniform from 33n + p through min(2048n + p, 500000). Duplicate points and complete grid nodes are rejected. These checks measure interpolation against direct predictions from the same trained Vidur instance. They do not validate the host proxy or hardware performance.
+
+Absolute relative errors use Vidur total time as the denominator. Percentiles use linear interpolation. The final column includes integer tick rounding.
+
+| Decoders | Points | Mean | Median | p95 | Worst | Rounded worst |
+|---|---:|---:|---:|---:|---:|---:|
+| 1–8 | 900 | 0.920% | 0.449% | 3.646% | 17.207% | 17.210% |
+| 9–64 | 900 | 1.121% | 0.761% | 3.450% | 10.002% | 9.998% |
+| 65–256 | 900 | 1.127% | 0.714% | 3.434% | 12.412% | 12.413% |
+
+Worst triples in order are (2, 367, 4291), (59, 72, 44738) and (156, 346, 299694). At the first, interpolation gives 36.670 ms versus Vidur's 31.287 ms. Sparse interpolation across operator timing jumps still matters. These errors and the old linear in-sample errors use different targets and designs.
+
+## Arrival rates and capacity
+
+[phase4_synthetic.py](phase4_synthetic.py) reuses only Phase 3 prompt/output draws. Absolute arrival times are floored once after converting seconds by 1000 / ms_per_tick. Each regime begins at zero. The rates below are experimental choices, not traffic measurements.
+
+- Moderate offers 0.05 requests/s (one every 20 seconds). At 512 slots per sequence a single decoder produces about 81 tokens/s. A typical 1,472-output long generation-heavy request therefore occupies roughly 18 seconds alone, before prefill. The average is light for shorter workloads, though the longest requests can overlap.
+- Dense offers 128 requests/s (one every 7.8125 ms). At the same per-sequence context the lookup yields about 626, 1,206, 2,080 and 3,250 decode tokens/s for 8, 16, 32 and 64 decoders respectively. A 64-output request stream already offers 8,192 output tokens/s before prefill. At 256 decoders the corresponding nominal rate is 6,262 tokens/s, requiring 131,072 slots, outside the pilot budgets. Dense deliberately stresses overload.
+- Bursty offers 32 requests at 256 requests/s every 16 seconds, a long-run mean of 2 requests/s. The 200-request pilot stops after a partial burst. With 1,472 outputs per request the long-run demand is about 2,944 output tokens/s, near the 64-decoder example, with transient overload and recovery gaps.
+
+Capacity examples are n × 1,000,000 / duration(n, 0, 512n) in tokens/s. They assume constant context, no stalls, no prefill and no recomputation. They are illustrative service slices, not sustainable mixed-workload throughput. The unit control uses the same arrival ticks and completes almost immediately relative to these gaps. Its absolute rates have no hardware interpretation.
+
+## Rebuild and rerun
+
+Use the Python environment and pinned checkout in the linear reproduction section. From that checkout with repo and work set as below, run:
+
+```sh
+curl -fL https://raw.githubusercontent.com/microsoft/vidur/6d98aa8f71696520acc603d87439e77cc78160a7/data/profiling/a100/cpu_overheads.csv -o "$work/cpu.csv"
+PYTHONPATH=. "$work/env/bin/python" "$repo/phase4_build_lookup.py" "$work" --cpu-profile "$work/cpu.csv"
+cd "$work"
+shasum -a 256 -c phase4_vidur_v1.json.sha256
+cmp phase4_vidur_v1.json "$repo/phase4_vidur_v1.json"
+cd "$repo"
+python3 phase4_pilot.py --workers 6 --output "$work/pilot.csv"
+python3 phase4_summary.py "$work/pilot.csv" > "$work/summary.txt"
+```
+
+The pilot uses three seeds, four length regimes, two splits, four budgets, five policies, three arrival schedules and two timing modes. Each comparison pairs 96 cells against fixed reservation within the same timing mode and schedule. A win is a strictly smaller metric. The summary averages paired percentages, with each cell weighted equally. See the [saved summary](phase4_pilot_summary.txt) for the complete comparisons.
+
+## Previous linear calibration from Vidur operator profiles
+
+**The constants are derived from Vidur's profiled operator times, not from end-to-end measurements.** They approximate a synthetic GPU model-time target. Phase 4 remains exploratory and excluded from inference. The largest linear relative errors occur in small decode-only batches.
 
 ## Inputs and prediction
 
@@ -26,7 +98,7 @@ The 1,600 equally weighted rows in [phase4_calibration_grid.csv](phase4_calibrat
 
 - Decode count n is 1, 2, 4, 8 and every multiple of 16 through 256. Each decoder processes one token.
 - Prefill p is 0, 32, 64, 128, 256, 512, 1024, 2048, 3072 or 4096. Nonzero p represents one new chunk with no previous KV. This isolates a particular layout. Multiple smaller chunks with the same sum can have different costs.
-- Starting cached length per decoder is 32, 64, 128, 256, 512, 1024, 1536 or 2047. Post-growth context C = min(500000, n × (cached + 1) + p). Distribute C − n − p prior tokens as evenly as possible among decoders. C matches the simulator's used-slot snapshot before completed sequences are released. The separate p and n terms account for new work conditional on C.
+- Starting cached length per decoder is 32, 64, 128, 256, 512, 1024, 1536 or 2047. Post-growth context C = min(500000, n × (cached + 1) + p). Distribute C − n − p prior tokens as evenly as possible among decoders. C was the original residency proxy before the active-context change. The separate p and n terms account for new work conditional on C.
 - The single-worker, block-16 FlashInfer profiles include all rounded decode feature pairs and all nonzero fresh prefill chunk sizes used here. Single-worker compute measurements span 1–32768 tokens. Forest predictions remain estimates even at measured feature locations. A mixed iteration is a composition of separate operator predictions.
 - The upper context limit is a stress case. It can exceed usable A100 memory. Individual synthetic prefill chunks above the pilot's maximum are outside its single-request domain. In replay, multiple admissions, recomputation, stalled or deferred residents and skewed contexts can break the calibration layout. In particular, resident KV is a proxy for KV reads. The pilot can exceed the fitted ranges and does not clip costs.
 
@@ -43,7 +115,7 @@ Ordinary least squares with an intercept, using all grid rows. With t in millise
 
 Relative error is absolute prediction error divided by Vidur time. At (n, p, C) = (1, 0, 513), Vidur predicts 10.765961 ms and the line gives 4.304712 ms (4.306 ms after conversion). All 32 decode-only cases with at most 8 decoders have errors of 49.13–60.02%. Overall 413 rows exceed 10% and 154 exceed 20%. The maximum for p ≥ 1024 is 4.24% (rounded). Large prefills dominate the variance and mask the small-batch error. These statistics describe approximation of Vidur on the fitting grid, with no independent GPU validation. Vidur itself logged 109.35% in-sample mean absolute percentage error for its KV-save component, another source of uncertainty distinct from the linear fit.
 
-For the batch model choose 1 tick = 0.001 ms. Round the intercept to 4184 ticks. Express slopes in ticks with common denominator 1,000,000,000 and numerators 79,574,738,468 (decode), 91,880,521,123 (prefill) and 80,452,574 (context). Ceil each contribution independently as in StepCost. The maximum absolute difference from the line is 0.002776 ms. The unit baseline retains abstract time. Use the batch tick duration explicitly for trace arrivals when appropriate. Historical pilot results used different constants and have not been regenerated.
+For the previous linear model choose 1 tick = 0.001 ms. Round the intercept to 4184 ticks. Express slopes in ticks with common denominator 1,000,000,000 and numerators 79,574,738,468 (decode), 91,880,521,123 (prefill) and 80,452,574 (context). Ceil each contribution independently as in StepCost. The maximum absolute difference from the line is 0.002776 ms. The unit baseline retains abstract time. The current lookup pilot supersedes the earlier illustrative results.
 
 ## Reproduction
 
@@ -62,7 +134,7 @@ PYTHONPATH=. "$work/env/bin/python" "$repo/phase4_calibrate.py" "$work/grid.csv"
 shasum -a 256 "$work/grid.csv"
 ```
 
-Saved CSV SHA-256 is `3b5d0a38def0f72ba534c90ca95c36ed0c24647cfc74f5b9e974d03666ba01dc`. Different numerical libraries or platforms may affect last digits. The script refuses to overwrite an existing grid.
+Saved CSV SHA-256 is `3b5d0a38def0f72ba534c90ca95c36ed0c24647cfc74f5b9e974d03666ba01dc`. Different numerical libraries or platforms may affect last digits. The linear generator refuses to overwrite an existing grid.
 
 ## Earlier search for direct measurements
 
@@ -93,7 +165,7 @@ Using the decimal label convention only, floor((80,000,000,000 − 16,060,522,49
 
 ### Pilot budgets
 
-Source: [phase4_pilot.py, BUDGETS at 77f41a45](phase4_pilot.py#L13). Multiply slots by 131,072 bytes, using 1 GiB = 2³⁰ bytes.
+Source: [phase4_pilot.py, BUDGETS at 77f41a45](phase4_pilot.py#L14). Multiply slots by 131,072 bytes, using 1 GiB = 2³⁰ bytes.
 
 | Aggregate slots | FP16 KV payload (GiB) |
 |---:|---:|
