@@ -1,0 +1,22 @@
+|--- rho <= 1.00
+|   |--- budget <= 20480.00
+|   |   |--- pattern_bursty <= 0.50
+|   |   |   |--- value: [-17.69]
+|   |   |--- pattern_bursty >  0.50
+|   |   |   |--- value: [-50.76]
+|   |--- budget >  20480.00
+|   |   |--- split_generation-heavy <= 0.50
+|   |   |   |--- value: [-3.00]
+|   |   |--- split_generation-heavy >  0.50
+|   |   |   |--- value: [-13.25]
+|--- rho >  1.00
+|   |--- length_long <= 0.50
+|   |   |--- budget <= 20480.00
+|   |   |   |--- value: [-91.52]
+|   |   |--- budget >  20480.00
+|   |   |   |--- value: [-64.96]
+|   |--- length_long >  0.50
+|   |   |--- split_generation-heavy <= 0.50
+|   |   |   |--- value: [-11.14]
+|   |   |--- split_generation-heavy >  0.50
+|   |   |   |--- value: [-80.10]

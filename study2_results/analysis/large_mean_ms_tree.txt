@@ -1,0 +1,19 @@
+|--- rho <= 1.00
+|   |--- rho <= 0.82
+|   |   |--- value: [0.00]
+|   |--- rho >  0.82
+|   |   |--- split_prompt-heavy <= 0.50
+|   |   |   |--- value: [-0.00]
+|   |   |--- split_prompt-heavy >  0.50
+|   |   |   |--- value: [0.02]
+|--- rho >  1.00
+|   |--- length_mixed <= 0.50
+|   |   |--- split_prompt-heavy <= 0.50
+|   |   |   |--- value: [1.77]
+|   |   |--- split_prompt-heavy >  0.50
+|   |   |   |--- value: [0.29]
+|   |--- length_mixed >  0.50
+|   |   |--- split_prompt-heavy <= 0.50
+|   |   |   |--- value: [-1.46]
+|   |   |--- split_prompt-heavy >  0.50
+|   |   |   |--- value: [0.30]

@@ -1,0 +1,22 @@
+|--- rho <= 1.00
+|   |--- budget <= 20480.00
+|   |   |--- pattern_bursty <= 0.50
+|   |   |   |--- value: [-17.67]
+|   |   |--- pattern_bursty >  0.50
+|   |   |   |--- value: [-50.24]
+|   |--- budget >  20480.00
+|   |   |--- pattern_poisson <= 0.50
+|   |   |   |--- value: [-17.63]
+|   |   |--- pattern_poisson >  0.50
+|   |   |   |--- value: [-1.84]
+|--- rho >  1.00
+|   |--- budget <= 20480.00
+|   |   |--- length_long <= 0.50
+|   |   |   |--- value: [-88.71]
+|   |   |--- length_long >  0.50
+|   |   |   |--- value: [-52.74]
+|   |--- budget >  20480.00
+|   |   |--- split_prompt-heavy <= 0.50
+|   |   |   |--- value: [-67.78]
+|   |   |--- split_prompt-heavy >  0.50
+|   |   |   |--- value: [-34.55]

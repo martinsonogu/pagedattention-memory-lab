@@ -1,0 +1,1698 @@
+{
+  "audit_hash": "197e9582473f2d524a0eb7f7b0d8697832a6efb62b94c1fad0f62b2270000a6e",
+  "conditions": "b6a9a394bffe55950fd0b970d9cda7b4414e391042054fdc272e07a26f5f6cbb",
+  "control": {
+    "timing_hash": "9ca68284a4119b1552ea14df664613d7124dd9ce845c30acb0afd6db0dca9b2e",
+    "workload_hash": "536a87c5c6ecfcb12158e17656b9a04b837a8edfaedf7863364de0c7ea132553"
+  },
+  "freeze": {
+    "commit": "663305aad2dcf19fc21fcdffcd5fa0a9c0689f59",
+    "sources": {
+      "PHASE4_ANALYSIS_PLAN.md": "4f0da6646e6d08d4c831beba375a77b72e746a03880ebfb6cf43d0bd20adb1f1",
+      "phase3_simulator.py": "610f978a4fb48eaf4d0c68d08a9b590828da2af22a7a7ae9e851a3957b431bec",
+      "phase3_workloads.py": "372ea34f29086b53e50d366ad145b847e4ca00861ca056da4e43217421fb1684",
+      "phase4_analysis.py": "482420582bdbf0e563c2f3131ceeac9bd9b8a0b45b1e859ec09c3820f9e1ff41",
+      "phase4_build_lookup.py": "98bdd92eafce2bac12bbe3d07d3c6454d96ae3ebc946c3584f0eb7dcdb52c646",
+      "phase4_calibrate.py": "b8a7839d1e15736aaf3122351b4a03086a2e496602737a9ac3f33a77ecffde01",
+      "phase4_capacity.py": "3cec0640190cbb6228861cc5ac6fe086383d0a44e475a8f7039312726188bc99",
+      "phase4_design.py": "5c8c22d7f9b59c821239585db4d75611138044597cc507430b4ff8b23c56b6ac",
+      "phase4_fast.cpp": "6c4dfe325ede28b69525b264d3954e317ba327f8c311add3b4b896ddb78a5b1c",
+      "phase4_fast.py": "f694ec079bc33c00fa2855c1031da49e9fcfa27c2c7f12e506bbb145bdb97977",
+      "phase4_lookup.py": "d6d4752966939a22538fe2bbe6301cf82406bb4e318b8395441b1edeb92cd99a",
+      "phase4_pilot.py": "b5a707f9059718484081f016b9738e523eda988652082e569981541cbf61054c",
+      "phase4_rates.csv": "a12e18885234c116ea118d4ed1deaf1f514f68f21cff33fd79ea1f2afae70cc7",
+      "phase4_simulator.py": "69e7037d576d25a50329bd8785d63a9db2364addf399c4c0827ebe329a53e23b",
+      "phase4_study.py": "34417f71a5718af6e6cf2909c8375d08183fd73d1637aa2bb8912fd1101eb97c",
+      "phase4_summary.py": "690ea61a5803d355102b17077116037d563ffc485cc349f40ccb050280705fa6",
+      "phase4_synthetic.py": "3b7b7a15b246d5cd9584d33db88544426705ab239528038e39b20293a05ef168",
+      "phase4_traces.py": "e81c9efa5c96bd781ca44c76c115882470ba2ccf4a71f7dc556dab2aecf774bc",
+      "phase4_vidur_gpu_v1.json": "63dfae019ec8dae6f66286e8b9edb77d1491dbe66df520adaba4384a0ba4c1f9",
+      "phase4_vidur_v1.json": "812e38710c6e03bb5e3dc09eb7bab49fb4a1b8e535100064476140c6ff748c7d"
+    },
+    "windows": {
+      "3000/20261117": "6d4034af3f93291bf4bdaf51de5289a227f2c1d72ff987909ca36b709404418e",
+      "3000/20261219": "0bd44e42b2ac00c74b46ea7967b60f8b3cf63a8ee61f5798c3be3e72b60c2fbb",
+      "3000/20261220": "2b24221b4dd8e961650fe02aefdcb40220afaef723655810633df6a02c34a348",
+      "3000/20261221": "5011aa2cae29dc9ccb0de86c1484f47af0eb7bcd9c30d68fc6d72e54e6bdd8ec",
+      "3000/20261222": "3a8e22870b9c4f99b274996555bd37f0728cd6221749d98e56041d3ad2d414d1",
+      "3000/20261223": "3b8d98d12887fb42a57ff3c3f28395808c38408519b9510bd87697abe16ddecd",
+      "3000/20261224": "310c82023fcfce28f7189ccd4f155141b8dc282b8b71128f4840534187f564af",
+      "3000/20261225": "44faae13d2da110dba33d48d122b7a75c2c1ff9d08ce2e81ad9e01a68230aace",
+      "3000/20261226": "e6a20f3b3bc924c23fdec1d48fb0b4353dd274d86c8acf4c6c7b3e02f5651323",
+      "3000/20261227": "1e9795932ad854bed2d704272bde85b89c5bad453c0e9336ecd6be399efb8322",
+      "3000/20261228": "4f619b4af79436475c4a0cb929caa82ec46eada7a6927951ca1190b00410320d",
+      "3000/20261229": "31d84f27cda9d50af8ececd205708af6616c2872b01fd928b91cca24ae2bd44f",
+      "3000/20261230": "1da2ce5c10549fecbb797dbe19a85f21cdf03a43cc4c144560c8bedd3014138d",
+      "3000/20261231": "31331902d5d95dd5f3c9fa90799135c11ceac4999c7c8fb4eee25b8f9f5511cf",
+      "3000/20261232": "0a0ac4352f7dc8fe9de8b352023b23bd9ea7b0f7f070ef2ca84568778b5bdb15",
+      "3000/20261233": "eb2bc82000cfc0693029624017929e84171d241a3ae6fe15f8e120ad486e29ed",
+      "3000/20261234": "c5eb09290d790db3769e759f91a134385a2ecc175192927f8522dadc2e58a892",
+      "3000/20261235": "bc0c2de8352de65dbf63a0c1837d5de0dd304d165d25187201f6089f14ce9a21",
+      "3000/20261236": "3542d4f85190403786f9ba595f72104060551ddfc1573ab16c09b77dfab589c1",
+      "3000/20261237": "cf48c6ae6d643dafcda60a15f544168ea62e4fb7d5c9414bc35517750354f231",
+      "3000/20261238": "60b31d70cfb10bf4fb8d83ad735eed7871f5af1c588442435dfd99f80a520b1d",
+      "600/20261219": "3e04f5c3d76d6f8355be58d4ac18a571292afa1822adde10321e86295d7cfd93",
+      "600/20261220": "d7f2388823dcb1ad57da4d7cb0832c15e84a0b291cd8b3719809809c2489e40a",
+      "600/20261221": "99e1e3a1788078d7a4a05de3f5827b739f3cb81e55b40144c8b4de9fa3156d38",
+      "600/20261222": "a1907800b1cf49c3392488b4cc50e775b91d40f0555d4291bac42bf836ef034a",
+      "600/20261223": "bf475f19c5202066a5abe15b13b7a6ebfd53ac92f583f183d52f752d82be8a18",
+      "600/20261224": "ec6eb36c5ffc943f5a64e877fb0d14d8c7c918e969f3eb30186e3ff594e539e8",
+      "600/20261225": "940a03b4ddc748f8ae92a51d8cf582f540ff719b01906b80984365996ce4af6a",
+      "600/20261226": "bee1d8bb634dd1cc20a6e1938c9bcc16a87228f75358eee41203516150cfb9da",
+      "600/20261227": "7a5101b9e01a29b8d450d71007d08f0563713b3ce467c8ca49ceb23c3dd72ce5",
+      "600/20261228": "1bc489cf918dae55f30350e90f3fba8b76bf21c6e13facd64b43c162ae10ba4f",
+      "600/20261229": "22de070799c91708ba848e4583e6b7789290d1d2df5ded14d6f79dc89c3e6bc0",
+      "600/20261230": "2efac7b7ed54427404a85716b2b1a89fe70aff8f4cc10e152021da0753ddaf0e",
+      "600/20261231": "e2148445dd0ae9fe53690e284ea6339efef5dcb442bdb3b17672c558420d630a",
+      "600/20261232": "9cd3b6eeb031230cd7b5df3064eca2dd3e2707b443a198eb49b77916bb4303ff",
+      "600/20261233": "a5cc923930efa51c15777e4e0b87bd92d746ba2160be4ae4c62603d782b52995",
+      "600/20261234": "0a8f5ffa720729dcab816cf228c894b416946100f08daa6374ce769b86970746",
+      "600/20261235": "5c8d002b5532a7aa1823480c71b12602514614b622a9f94a0e41321cf9bf3ced",
+      "600/20261236": "d5112f7f3a48563ade5e44db62b5fe6a579de81946a1546798a72de7119ebd25",
+      "600/20261237": "6b39474ca5cd97cfb8b6324d3538e16872304cbe4e513c297ba80a27bcef5014",
+      "600/20261238": "951125fa76192de379f25e51c4ffcef248fa1aee4fc61489c5125751fec19e1d"
+    }
+  },
+  "gpu_capacity": [
+    {
+      "budget": 8192,
+      "capacity_rps": 4.270845246470586,
+      "completions": 1800,
+      "length": "short",
+      "pattern": "poisson",
+      "split": "generation-heavy",
+      "t20_ticks": 140713661,
+      "t80_ticks": 562175900
+    },
+    {
+      "budget": 32768,
+      "capacity_rps": 15.874734656015049,
+      "completions": 1800,
+      "length": "short",
+      "pattern": "poisson",
+      "split": "generation-heavy",
+      "t20_ticks": 38130180,
+      "t80_ticks": 151517902
+    },
+    {
+      "budget": 487819,
+      "capacity_rps": 73.05900874902974,
+      "completions": 1797,
+      "length": "short",
+      "pattern": "poisson",
+      "split": "generation-heavy",
+      "t20_ticks": 10045454,
+      "t80_ticks": 34642010
+    },
+    {
+      "budget": 8192,
+      "capacity_rps": 4.270845246470586,
+      "completions": 1800,
+      "length": "short",
+      "pattern": "bursty",
+      "split": "generation-heavy",
+      "t20_ticks": 140713661,
+      "t80_ticks": 562175900
+    },
+    {
+      "budget": 32768,
+      "capacity_rps": 15.874734656015049,
+      "completions": 1800,
+      "length": "short",
+      "pattern": "bursty",
+      "split": "generation-heavy",
+      "t20_ticks": 38130180,
+      "t80_ticks": 151517902
+    },
+    {
+      "budget": 487819,
+      "capacity_rps": 73.05900874902974,
+      "completions": 1797,
+      "length": "short",
+      "pattern": "bursty",
+      "split": "generation-heavy",
+      "t20_ticks": 10045454,
+      "t80_ticks": 34642010
+    },
+    {
+      "budget": 8192,
+      "capacity_rps": 6.9291000166159815,
+      "completions": 1800,
+      "length": "short",
+      "pattern": "poisson",
+      "split": "prompt-heavy",
+      "t20_ticks": 84759415,
+      "t80_ticks": 344533411
+    },
+    {
+      "budget": 32768,
+      "capacity_rps": 24.409237464371667,
+      "completions": 1800,
+      "length": "short",
+      "pattern": "poisson",
+      "split": "prompt-heavy",
+      "t20_ticks": 24394888,
+      "t80_ticks": 98137462
+    },
+    {
+      "budget": 487819,
+      "capacity_rps": 72.9252827753593,
+      "completions": 1805,
+      "length": "short",
+      "pattern": "poisson",
+      "split": "prompt-heavy",
+      "t20_ticks": 10576946,
+      "t80_ticks": 35328307
+    },
+    {
+      "budget": 8192,
+      "capacity_rps": 6.9291000166159815,
+      "completions": 1800,
+      "length": "short",
+      "pattern": "bursty",
+      "split": "prompt-heavy",
+      "t20_ticks": 84759415,
+      "t80_ticks": 344533411
+    },
+    {
+      "budget": 32768,
+      "capacity_rps": 24.409237464371667,
+      "completions": 1800,
+      "length": "short",
+      "pattern": "bursty",
+      "split": "prompt-heavy",
+      "t20_ticks": 24394888,
+      "t80_ticks": 98137462
+    },
+    {
+      "budget": 487819,
+      "capacity_rps": 72.9252827753593,
+      "completions": 1805,
+      "length": "short",
+      "pattern": "bursty",
+      "split": "prompt-heavy",
+      "t20_ticks": 10576946,
+      "t80_ticks": 35328307
+    },
+    {
+      "budget": 8192,
+      "capacity_rps": 0.6584426778696465,
+      "completions": 1800,
+      "length": "medium",
+      "pattern": "poisson",
+      "split": "generation-heavy",
+      "t20_ticks": 936545731,
+      "t80_ticks": 3670268894
+    },
+    {
+      "budget": 32768,
+      "capacity_rps": 2.497969099081424,
+      "completions": 1800,
+      "length": "medium",
+      "pattern": "poisson",
+      "split": "generation-heavy",
+      "t20_ticks": 250353763,
+      "t80_ticks": 970939138
+    },
+    {
+      "budget": 487819,
+      "capacity_rps": 13.296820461336436,
+      "completions": 1800,
+      "length": "medium",
+      "pattern": "poisson",
+      "split": "generation-heavy",
+      "t20_ticks": 54388917,
+      "t80_ticks": 189759625
+    },
+    {
+      "budget": 8192,
+      "capacity_rps": 0.6584426778696465,
+      "completions": 1800,
+      "length": "medium",
+      "pattern": "bursty",
+      "split": "generation-heavy",
+      "t20_ticks": 936545731,
+      "t80_ticks": 3670268894
+    },
+    {
+      "budget": 32768,
+      "capacity_rps": 2.497969099081424,
+      "completions": 1800,
+      "length": "medium",
+      "pattern": "bursty",
+      "split": "generation-heavy",
+      "t20_ticks": 250353763,
+      "t80_ticks": 970939138
+    },
+    {
+      "budget": 487819,
+      "capacity_rps": 13.296820461336436,
+      "completions": 1800,
+      "length": "medium",
+      "pattern": "bursty",
+      "split": "generation-heavy",
+      "t20_ticks": 54388917,
+      "t80_ticks": 189759625
+    },
+    {
+      "budget": 8192,
+      "capacity_rps": 4.521563694156847,
+      "completions": 1799,
+      "length": "medium",
+      "pattern": "poisson",
+      "split": "prompt-heavy",
+      "t20_ticks": 129409865,
+      "t80_ticks": 527281071
+    },
+    {
+      "budget": 32768,
+      "capacity_rps": 10.83333695147116,
+      "completions": 1799,
+      "length": "medium",
+      "pattern": "poisson",
+      "split": "prompt-heavy",
+      "t20_ticks": 55990384,
+      "t80_ticks": 222051867
+    },
+    {
+      "budget": 487819,
+      "capacity_rps": 16.37222984940741,
+      "completions": 1800,
+      "length": "medium",
+      "pattern": "poisson",
+      "split": "prompt-heavy",
+      "t20_ticks": 50113940,
+      "t80_ticks": 160056203
+    },
+    {
+      "budget": 8192,
+      "capacity_rps": 4.521563694156847,
+      "completions": 1799,
+      "length": "medium",
+      "pattern": "bursty",
+      "split": "prompt-heavy",
+      "t20_ticks": 129409865,
+      "t80_ticks": 527281071
+    },
+    {
+      "budget": 32768,
+      "capacity_rps": 10.83333695147116,
+      "completions": 1799,
+      "length": "medium",
+      "pattern": "bursty",
+      "split": "prompt-heavy",
+      "t20_ticks": 55990384,
+      "t80_ticks": 222051867
+    },
+    {
+      "budget": 487819,
+      "capacity_rps": 16.37222984940741,
+      "completions": 1800,
+      "length": "medium",
+      "pattern": "bursty",
+      "split": "prompt-heavy",
+      "t20_ticks": 50113940,
+      "t80_ticks": 160056203
+    },
+    {
+      "budget": 8192,
+      "capacity_rps": 0.25000733236782596,
+      "completions": 1800,
+      "length": "long",
+      "pattern": "poisson",
+      "split": "generation-heavy",
+      "t20_ticks": 2413216690,
+      "t80_ticks": 9613005524
+    },
+    {
+      "budget": 32768,
+      "capacity_rps": 0.8958631454295242,
+      "completions": 1800,
+      "length": "long",
+      "pattern": "poisson",
+      "split": "generation-heavy",
+      "t20_ticks": 676900716,
+      "t80_ticks": 2686136177
+    },
+    {
+      "budget": 487819,
+      "capacity_rps": 4.271061657962509,
+      "completions": 1799,
+      "length": "long",
+      "pattern": "poisson",
+      "split": "generation-heavy",
+      "t20_ticks": 166217869,
+      "t80_ticks": 587424619
+    },
+    {
+      "budget": 8192,
+      "capacity_rps": 0.25000733236782596,
+      "completions": 1800,
+      "length": "long",
+      "pattern": "bursty",
+      "split": "generation-heavy",
+      "t20_ticks": 2413216690,
+      "t80_ticks": 9613005524
+    },
+    {
+      "budget": 32768,
+      "capacity_rps": 0.8958631454295242,
+      "completions": 1800,
+      "length": "long",
+      "pattern": "bursty",
+      "split": "generation-heavy",
+      "t20_ticks": 676900716,
+      "t80_ticks": 2686136177
+    },
+    {
+      "budget": 487819,
+      "capacity_rps": 4.271061657962509,
+      "completions": 1799,
+      "length": "long",
+      "pattern": "bursty",
+      "split": "generation-heavy",
+      "t20_ticks": 166217869,
+      "t80_ticks": 587424619
+    },
+    {
+      "budget": 8192,
+      "capacity_rps": 3.2502115621390173,
+      "completions": 1800,
+      "length": "long",
+      "pattern": "poisson",
+      "split": "prompt-heavy",
+      "t20_ticks": 180901812,
+      "t80_ticks": 734711915
+    },
+    {
+      "budget": 32768,
+      "capacity_rps": 5.49812865277529,
+      "completions": 1799,
+      "length": "long",
+      "pattern": "poisson",
+      "split": "prompt-heavy",
+      "t20_ticks": 110156772,
+      "t80_ticks": 437359010
+    },
+    {
+      "budget": 487819,
+      "capacity_rps": 6.789719455925249,
+      "completions": 1799,
+      "length": "long",
+      "pattern": "poisson",
+      "split": "prompt-heavy",
+      "t20_ticks": 108807710,
+      "t80_ticks": 373767111
+    },
+    {
+      "budget": 8192,
+      "capacity_rps": 3.2502115621390173,
+      "completions": 1800,
+      "length": "long",
+      "pattern": "bursty",
+      "split": "prompt-heavy",
+      "t20_ticks": 180901812,
+      "t80_ticks": 734711915
+    },
+    {
+      "budget": 32768,
+      "capacity_rps": 5.49812865277529,
+      "completions": 1799,
+      "length": "long",
+      "pattern": "bursty",
+      "split": "prompt-heavy",
+      "t20_ticks": 110156772,
+      "t80_ticks": 437359010
+    },
+    {
+      "budget": 487819,
+      "capacity_rps": 6.789719455925249,
+      "completions": 1799,
+      "length": "long",
+      "pattern": "bursty",
+      "split": "prompt-heavy",
+      "t20_ticks": 108807710,
+      "t80_ticks": 373767111
+    },
+    {
+      "budget": 8192,
+      "capacity_rps": 0.9723580873568624,
+      "completions": 1800,
+      "length": "mixed",
+      "pattern": "poisson",
+      "split": "generation-heavy",
+      "t20_ticks": 585369759,
+      "t80_ticks": 2436539635
+    },
+    {
+      "budget": 32768,
+      "capacity_rps": 3.593835910148288,
+      "completions": 1800,
+      "length": "mixed",
+      "pattern": "poisson",
+      "split": "generation-heavy",
+      "t20_ticks": 156449140,
+      "t80_ticks": 657306732
+    },
+    {
+      "budget": 487819,
+      "capacity_rps": 17.615110808006307,
+      "completions": 1799,
+      "length": "mixed",
+      "pattern": "poisson",
+      "split": "generation-heavy",
+      "t20_ticks": 26122497,
+      "t80_ticks": 128250722
+    },
+    {
+      "budget": 8192,
+      "capacity_rps": 0.9723580873568624,
+      "completions": 1800,
+      "length": "mixed",
+      "pattern": "bursty",
+      "split": "generation-heavy",
+      "t20_ticks": 585369759,
+      "t80_ticks": 2436539635
+    },
+    {
+      "budget": 32768,
+      "capacity_rps": 3.593835910148288,
+      "completions": 1800,
+      "length": "mixed",
+      "pattern": "bursty",
+      "split": "generation-heavy",
+      "t20_ticks": 156449140,
+      "t80_ticks": 657306732
+    },
+    {
+      "budget": 487819,
+      "capacity_rps": 17.615110808006307,
+      "completions": 1799,
+      "length": "mixed",
+      "pattern": "bursty",
+      "split": "generation-heavy",
+      "t20_ticks": 26122497,
+      "t80_ticks": 128250722
+    },
+    {
+      "budget": 8192,
+      "capacity_rps": 5.403972151902451,
+      "completions": 1800,
+      "length": "mixed",
+      "pattern": "poisson",
+      "split": "prompt-heavy",
+      "t20_ticks": 105719818,
+      "t80_ticks": 438808137
+    },
+    {
+      "budget": 32768,
+      "capacity_rps": 14.003344294243623,
+      "completions": 1800,
+      "length": "mixed",
+      "pattern": "poisson",
+      "split": "prompt-heavy",
+      "t20_ticks": 41022277,
+      "t80_ticks": 169563000
+    },
+    {
+      "budget": 487819,
+      "capacity_rps": 23.186682650929693,
+      "completions": 1801,
+      "length": "mixed",
+      "pattern": "poisson",
+      "split": "prompt-heavy",
+      "t20_ticks": 32087986,
+      "t80_ticks": 109761883
+    },
+    {
+      "budget": 8192,
+      "capacity_rps": 5.403972151902451,
+      "completions": 1800,
+      "length": "mixed",
+      "pattern": "bursty",
+      "split": "prompt-heavy",
+      "t20_ticks": 105719818,
+      "t80_ticks": 438808137
+    },
+    {
+      "budget": 32768,
+      "capacity_rps": 14.003344294243623,
+      "completions": 1800,
+      "length": "mixed",
+      "pattern": "bursty",
+      "split": "prompt-heavy",
+      "t20_ticks": 41022277,
+      "t80_ticks": 169563000
+    },
+    {
+      "budget": 487819,
+      "capacity_rps": 23.186682650929693,
+      "completions": 1801,
+      "length": "mixed",
+      "pattern": "bursty",
+      "split": "prompt-heavy",
+      "t20_ticks": 32087986,
+      "t80_ticks": 109761883
+    },
+    {
+      "budget": 8192,
+      "capacity_rps": 1.381362467270535,
+      "completions": 1800,
+      "length": "sharegpt",
+      "pattern": "azure",
+      "split": "trace",
+      "t20_ticks": 467283252,
+      "t80_ticks": 1770344572
+    },
+    {
+      "budget": 32768,
+      "capacity_rps": 5.02587646490024,
+      "completions": 1800,
+      "length": "sharegpt",
+      "pattern": "azure",
+      "split": "trace",
+      "t20_ticks": 128387316,
+      "t80_ticks": 486533803
+    },
+    {
+      "budget": 487819,
+      "capacity_rps": 20.967962361460327,
+      "completions": 1802,
+      "length": "sharegpt",
+      "pattern": "azure",
+      "split": "trace",
+      "t20_ticks": 33104006,
+      "t80_ticks": 119044641
+    }
+  ],
+  "native_sha256": "f5497bb18927d357c918db2ce91b57b9ca6e6b90af2e9322ab2f2e4b1003caad",
+  "windows": {
+    "3000/20261117": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 16267
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261117,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261219": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 7000
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261219,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261220": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 5333
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261220,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261221": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 15073
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261221,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261222": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 12169
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261222,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261223": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 9474
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261223,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261224": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 3961
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261224,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261225": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 13452
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261225,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261226": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 4423
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261226,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261227": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 14988
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261227,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261228": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 11521
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261228,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261229": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 2011
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261229,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261230": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 13020
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261230,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261231": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 15995
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261231,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261232": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 3649
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261232,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261233": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 6073
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261233,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261234": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 7357
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261234,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261235": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 9585
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261235,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261236": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 1738
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261236,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261237": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 12114
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261237,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "3000/20261238": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 15173
+      },
+      "count": 3000,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261238,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261219": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 14001
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261219,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261220": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 10666
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261220,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261221": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 7330
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261221,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261222": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 7011
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261222,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261223": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 8787
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261223,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261224": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 7922
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261224,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261225": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 17217
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261225,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261226": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 8847
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261226,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261227": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 8331
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261227,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261228": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 563
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261228,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261229": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 4022
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261229,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261230": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 11352
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261230,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261231": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 16853
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261231,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261232": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 7299
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261232,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261233": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 12147
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261233,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261234": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 14715
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261234,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261235": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 4370
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261235,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261236": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 3476
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261236,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261237": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 9598
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261237,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    },
+    "600/20261238": {
+      "allow_fallback": false,
+      "azure": {
+        "rows": 19366,
+        "sha256": "2f1e5b666d4e3055fdbba98598ce2ec307767b9064e03e2fa46676dbcc7d0bf8",
+        "start": 12338
+      },
+      "count": 600,
+      "load_scale": "1",
+      "maximum": 2048,
+      "ms_per_tick": "1/1000000",
+      "python": "3.12.3",
+      "seed": 20261238,
+      "sharegpt": {
+        "dropped_over_limit": 1968,
+        "dropped_share": 0.020903924796855915,
+        "eligible": 56798,
+        "invalid": 35379,
+        "rows": 94145,
+        "sha256": "35f0e213ce091ed9b9af2a1f0755e9d39f9ccec34ab281cd4ca60d70f6479ba4"
+      },
+      "tokenizer": {
+        "name": "tokenizers-json",
+        "sha256": "e134af98b985517b4f068e3755ae90d4e9cd2d45d328325dc503f1c6b2d06cc7",
+        "version": "0.21.4"
+      }
+    }
+  }
+}

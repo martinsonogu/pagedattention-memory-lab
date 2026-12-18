@@ -1,0 +1,19 @@
+|--- rho <= 1.00
+|   |--- rho <= 0.82
+|   |   |--- value: [0.00]
+|   |--- rho >  0.82
+|   |   |--- length_mixed <= 0.50
+|   |   |   |--- value: [0.01]
+|   |   |--- length_mixed >  0.50
+|   |   |   |--- value: [0.06]
+|--- rho >  1.00
+|   |--- split_generation-heavy <= 0.50
+|   |   |--- rho <= 1.30
+|   |   |   |--- value: [1.84]
+|   |   |--- rho >  1.30
+|   |   |   |--- value: [0.34]
+|   |--- split_generation-heavy >  0.50
+|   |   |--- length_medium <= 0.50
+|   |   |   |--- value: [3.03]
+|   |   |--- length_medium >  0.50
+|   |   |   |--- value: [0.67]
