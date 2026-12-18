@@ -1,0 +1,119 @@
+import itertools
+import unittest
+
+import phase3_simulator
+from phase3_workloads import GeneratorConfig, generate
+from phase4_simulator import Request, StepCost, simulate
+
+ALLOCATORS = [("fixed", 0), ("paged", 8), ("paged", 16), ("paged", 32)]
+
+
+def workload(length="long", split="generation-heavy", arrival="dense", seed=20261117, count=60):
+    return generate(GeneratorConfig(seed=seed, length_regime=length, split_regime=split,
+                                    arrival_regime=arrival, request_count=count)).to_simulator_requests()
+
+
+class EquivalenceTests(unittest.TestCase):
+    """Default Phase 4 settings must reproduce the frozen Phase 3 simulator exactly."""
+
+    def test_defaults_match_phase3(self):
+        cases = itertools.product(("short", "long", "mixed"), ("generation-heavy", "prompt-heavy"),
+                                  ("dense", "bursty"))
+        for length, split, arrival in cases:
+            requests = workload(length, split, arrival)
+            for budget, compute, (strategy, block) in itertools.product(
+                    (2048, 8192, 32768), (None, 8), ALLOCATORS):
+                old = phase3_simulator.simulate(requests, strategy, budget=budget,
+                                                block_size=block, compute_budget=compute)
+                new = simulate(requests, strategy, budget=budget, block_size=block,
+                               compute_budget=compute)
+                for key, value in old["metrics"].items():
+                    self.assertEqual(new["metrics"][key], value, (length, split, arrival, budget,
+                                                                 compute, strategy, block, key))
+                for a, b in zip(old["requests"], new["requests"]):
+                    self.assertEqual({k: b[k] for k in a}, a)
+
+    def test_zero_step_cost_matches_default(self):
+        requests = workload("medium", count=40)
+        a = simulate(requests, "paged", budget=8192, block_size=16)
+        b = simulate(requests, "paged", budget=8192, block_size=16, step_cost=StepCost())
+        self.assertEqual(a["metrics"], b["metrics"])
+
+
+class PolicyTests(unittest.TestCase):
+    def check(self, result, requests):
+        m = result["metrics"]
+        self.assertEqual(m["completed_requests"], len(requests))
+        self.assertEqual(m["generated_tokens"], sum(r.output for r in requests))
+        self.assertEqual(m["eligible_request_ticks"], m["generated_tokens"] + m["growth_stall_request_ticks"]
+                         + m["compute_deferrals"] + m["preempted_request_steps"])
+        self.assertEqual(m["queue_request_ticks"], m["total_waiting_ticks"] + m["requeue_waiting_ticks"])
+        for r in result["requests"]:
+            self.assertLessEqual(r["arrival"], r["admission"])
+            self.assertLess(r["admission"], r["first_token"])
+            self.assertLessEqual(r["first_token"], r["completion"])
+
+    def test_preemption_removes_growth_stalls_and_conserves(self):
+        requests = workload("long", count=60)
+        for block, compute, cost in itertools.product((8, 16, 32), (None, 8),
+                                                      (None, StepCost(1, 1, 8, 1, 256))):
+            result = simulate(requests, "paged", budget=8192, block_size=block, compute_budget=compute,
+                              trace=True, preemption="recompute", step_cost=cost)
+            self.check(result, requests)
+            self.assertEqual(result["metrics"]["growth_stall_request_ticks"], 0)
+            self.assertGreater(result["metrics"]["preemptions"], 0)
+            self.assertEqual(result["metrics"]["recomputed_tokens"] > 0,
+                             result["metrics"]["preemptions"] > 0)
+
+    def test_preempted_request_rejoins_queue_head(self):
+        # Under dense arrivals new requests are queued; an evicted request must
+        # still be the next one admitted, ahead of every never-admitted request.
+        requests = workload("long", count=60)
+        result = simulate(requests, "paged", budget=8192, block_size=16, trace=True,
+                          preemption="recompute")
+        self.check(result, requests)
+        trace = result["trace"]
+        evicted, checked = set(), 0
+        for i, event in enumerate(trace):
+            if event["event"] == "preempt":
+                evicted.add(event["request_id"])
+                # The victim is never the oldest resident at eviction time.
+                self.assertNotEqual(event["request_id"], trace[i - 1]["oldest_id"])
+                rest = trace[i + 1:]
+                j = next((k for k, e in enumerate(rest) if e["event"] == "admit"), None)
+                if j is not None:
+                    victims = evicted | {e["request_id"] for e in rest[:j] if e["event"] == "preempt"}
+                    self.assertIn(rest[j]["request_id"], victims)
+                    checked += 1
+        self.assertGreater(checked, 0)
+
+    def test_watermark_limits_concurrency_and_conserves(self):
+        requests = workload("long", count=60)
+        base = simulate(requests, "paged", budget=16384, block_size=16)
+        marked = simulate(requests, "paged", budget=16384, block_size=16, watermark=4096)
+        self.check(marked, requests)
+        self.assertLess(marked["metrics"]["peak_active_requests"], base["metrics"]["peak_active_requests"])
+
+    def test_watermark_never_blocks_empty_system(self):
+        requests = [Request(0, 2000, 10), Request(5, 2000, 10)]
+        result = simulate(requests, "paged", budget=2048, block_size=16, watermark=10**6)
+        self.check(result, requests)
+
+    def test_step_cost_scales_time_and_slot_ticks(self):
+        requests = workload("short", count=30)
+        one = simulate(requests, "fixed", budget=8192)
+        two = simulate(requests, "fixed", budget=8192, step_cost=StepCost(base=2))
+        self.assertEqual(two["metrics"]["used_slot_ticks"], 2 * one["metrics"]["used_slot_ticks"])
+        self.check(two, requests)
+
+    def test_fixed_with_preemption_is_unchanged(self):
+        # Fixed reservation never fails growth, so preemption must never fire.
+        requests = workload("mixed", count=60)
+        a = simulate(requests, "fixed", budget=8192)
+        b = simulate(requests, "fixed", budget=8192, preemption="recompute")
+        self.assertEqual(b["metrics"]["preemptions"], 0)
+        self.assertEqual(a["metrics"]["mean_latency_ticks"], b["metrics"]["mean_latency_ticks"])
+
+
+if __name__ == "__main__":
+    unittest.main()
