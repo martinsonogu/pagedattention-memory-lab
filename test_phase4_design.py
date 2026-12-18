@@ -122,3 +122,18 @@ class DesignTests(unittest.TestCase):
         df, _ = prepare(pd.DataFrame(rows))
         self.assertEqual(list(df.mean_ms), [3,3])
         self.assertEqual(list(df.ttft_ms), [0.5,0.5])
+
+    def test_frozen_control_configuration_without_replay(self):
+        from unittest.mock import call, patch
+        from phase4_study import check_control
+        with patch("phase4_study.workload", return_value=([], "fixture")) as load, \
+                patch("phase4_study.timing", return_value=([], ())) as replay:
+            check_control("windows", None)
+            load.assert_called_once_with("windows", 20261219,
+                                         ("short", "generation-heavy", "poisson"),
+                                         30.8, count=600)
+            self.assertEqual(replay.call_args_list, [
+                call([], 524288, "batch", policy, None) for policy in ("fixed", "paged16p")])
+            replay.side_effect = [([(0, 1, 3)], ()), ([(0, 2, 3)], ())]
+            with self.assertRaisesRegex(ValueError, "timing mismatch"):
+                check_control("windows", None)

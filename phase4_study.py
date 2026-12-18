@@ -13,10 +13,10 @@ from phase4_design import (SEEDS, rates, trace_inputs, window_hashes, audit_samp
 
 
 def check_control(folder, native):
-    definition = ("long", "generation-heavy", "poisson")
-    rows, sha = workload(folder, SEEDS[0], definition, rates()[definition, 32768][1.5])
-    fixed, _ = timing(rows, 600*2048, "batch", "fixed", native)
-    paged, _ = timing(rows, 600*2048, "batch", "paged16p", native)
+    definition = ("short", "generation-heavy", "poisson")
+    rows, sha = workload(folder, SEEDS[0], definition, rates()[definition, 487819][0.5], count=600)
+    fixed, _ = timing(rows, 524_288, "batch", "fixed", native)
+    paged, _ = timing(rows, 524_288, "batch", "paged16p", native)
     if fixed != paged:
         raise ValueError("ample memory timing mismatch")
     return dict(workload_hash=sha, timing_hash=digest(fixed))

@@ -1,6 +1,6 @@
 # Study 2 implementation notes
 
-The [draft](PHASE4_ANALYSIS_PLAN_DRAFT.md) is still under review. Only the [excluded fixed-only capacity measurement](PHASE4_RATES.md) has been executed for this design. No freeze, Study 2 simulations, hardware runs or study estimates are included here.
+The [analysis plan](PHASE4_ANALYSIS_PLAN.md) was frozen on 18 December 2026. Only the [excluded fixed-only capacity measurement](PHASE4_RATES.md) has been executed for this design. No Study 2 simulations, hardware runs or study estimates are included here.
 
 ## Capacity calibration
 
@@ -14,7 +14,7 @@ cmp phase4_rates.csv "$work/capacity/phase4_rates.csv"
 
 The main model determines all absolute rates. The same target and workload are reused across both compute settings. The generator keeps the 32-request burst shape with within-burst rate max(256, 2 × target) requests/s. The GPU-only capacity reference is deferred to future execution. At that time the runner will also price the excluded fixed calibration workloads under the GPU model and record that reference in the manifest. The analysis reports the rounded rate divided by this GPU-only capacity as `gpu_rho`. All primary strata use the nominal design ρ.
 
-After approval and the plan's freeze procedure, the runner expects the final plan at `PHASE4_ANALYSIS_PLAN.md`. A separate JSON freeze manifest binds the frozen commit to the source files and local window hashes. Create it outside the repository from the frozen checkout, with `work` set to the directory containing [the built windows](PHASE4_TRACES.md). The current draft alone cannot satisfy the source check.
+The runner expects the frozen plan at `PHASE4_ANALYSIS_PLAN.md`. A separate JSON freeze manifest binds the frozen commit to the source files and local window hashes. Create it outside the repository from the frozen checkout, with `work` set to the directory containing [the built windows](PHASE4_TRACES.md).
 
 ```sh
 export work
@@ -41,16 +41,16 @@ python3 phase4_study.py "$work/freeze.json" "$work/windows" "$work/run" --worker
 python3 phase4_analysis.py "$work/run" "$work/analysis"
 ```
 
-Omitting `--native` uses Python throughout. The runner uses new output directories. It checks an ample-memory control on the first study seed, long generation-heavy Poisson at the 32,768-slot ρ = 1.5 target with 1,228,800 slots, comparing every admission, first token and completion. Its native audit selects 2,285 conditions (nearest integer to 2%) with seed 20261240, stratified over 48 policy, budget and compute combinations with 47 or 48 draws each. It compares all 600 or 3,000 timing triples, peak residency, growth stalls, evictions, recomputation, makespan and blocking counters exactly against Python. A pure Python run repeats that sample in Python. The completion manifest is written only after the checks succeed.
+Omitting `--native` uses Python throughout. The runner uses new output directories. It checks an ample-memory control on the first study seed, 600 short generation-heavy Poisson requests at the 487,819-slot ρ = 0.5 target (30.8 requests/s) with 524,288 slots and a 256-request cap, comparing every admission, first token and completion. Its native audit selects 2,285 conditions (nearest integer to 2%) with seed 20261240, stratified over 48 policy, budget and compute combinations with 47 or 48 draws each. It compares all 600 or 3,000 timing triples, peak residency, growth stalls, evictions, recomputation, makespan and blocking counters exactly against Python. A pure Python run repeats that sample in Python. The completion manifest is written only after the checks succeed.
 
 The full grid contains 114,240 rows. Each workload digest covers the ordered arrival, prompt and output triples. The analysis requires the complete grid in runner order, a matching fixed workload hash for each comparison, the expected verification sample, a complete manifest and valid accounting. At 8,192 and 32,768 slots the latency window uses ranks 100–500 of 600 inclusive (401 measured, 99 warm-up, 100 drain). At 487,819 slots it uses ranks 500–2,500 of 3,000 inclusive (2,001 measured, 499 warm-up, 500 drain). Initial admission wait plus service equals end-to-end latency. The four admission blocking counters count iterations stopped by the sequence cap, prefill cap, physical capacity or protected headroom. Throughput uses all generated tokens and the entire makespan.
 
 ## Outputs
 
 - `outcomes.csv` includes raw counters, derived times in milliseconds and throughput in tokens/s. `classifications.csv` contains both rules by definition, budget, ρ and compute. The primary split puts four levels below 1 and three above 1. The p95 sensitivity compares sums of fixed seed p95s to twice the sum at ρ = 0.25 and carries the first strict crossing forward.
-- `estimates.csv` contains paired percentage changes against fixed unless a direct comparator is named. H4 is the difference in percentage points between the two split-specific changes. Cells receive equal weight inside each seed and then seeds receive equal weight. The shared `bootstrap.csv` holds 10,000 rows of 20 zero-based indices drawn with Python Random(20261239). Intervals use linear percentile interpolation. `decisions.json` applies the draft's strict H1 and joint H2 upper bounds. All other contrasts are exploratory.
+- `estimates.csv` contains paired percentage changes against fixed unless a direct comparator is named. H4 is the difference in percentage points between the two split-specific changes. Cells receive equal weight inside each seed and then seeds receive equal weight. The shared `bootstrap.csv` holds 10,000 rows of 20 zero-based indices drawn with Python Random(20261239). Intervals use linear percentile interpolation. `decisions.json` applies the plan's strict H1 and joint H2 upper bounds. All other contrasts are exploratory.
 - `regimes.csv`, plots and depth-three tree summaries use main-compute paged16p effects versus fixed. The two small budgets stay separate from the large budget. Trees use synthetic data, one-hot categorical predictors, numeric budget and the assigned ρ.
-- The optional analysis argument `--hardware measurements.csv` accepts columns `seed,rho,policy,mean_ms,p95_ms` from the four separately acquired A100 measurements in the draft. The analysis checks the matched load levels are 0.5 and 1.5 and reports sign agreement and hardware-to-simulator ratios. Without measurements it records their absence. Document any actual deviation, reason and impact in a dated log at execution time.
+- The optional analysis argument `--hardware measurements.csv` accepts columns `seed,rho,policy,mean_ms,p95_ms` from the four separately acquired A100 measurements in the plan. The analysis checks the matched load levels are 0.5 and 1.5 and reports sign agreement and hardware-to-simulator ratios. Without measurements it records their absence. Document any actual deviation, reason and impact in a dated log at execution time.
 
 ## Runtime estimate before execution
 

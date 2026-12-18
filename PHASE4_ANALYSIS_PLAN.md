@@ -1,16 +1,33 @@
-# Study 2 analysis plan (draft): paged KV allocation with preemption under load
+# Study 2 analysis plan: paged KV allocation with preemption under load
 
 Dec 18, 2026 · @Martins
 
 ## Status and provenance
 
-This is a **draft for review, not a frozen plan**. It becomes binding only when committed as `PHASE4_ANALYSIS_PLAN.md` with its SHA-256 recorded, before any Study 2 condition is run.
+**Frozen on 18 December 2026.** This plan governs Study 2. No Study 2 condition had been run at the time of freezing.
 
 - **Study 1** (the submitted manuscript; frozen baseline `df794b67`) compared fixed reservation with paged allocation under a FIFO scheduler with oldest-request protection and no preemption. Its results stand unchanged and are reported as the no-load-control baseline.
 - **Phase 4 pilots** (branch `phase-4-preemption`, commits `77f41a4` to `7c90044`) are exploratory. They informed the design below and are excluded from all Study 2 inference. Pilot seeds 20261117–20261119 are not reused.
 - **Study 2** asks when paged allocation reduces latency once the scheduler can shed load, under a compute model calibrated to Llama-3-8B on one A100 80GB.
 
 The pilot suggested that the benefit of paging with preemption depends on whether fixed reservation is memory-saturated. Study 2 is designed to test that pattern on new seeds, with the saturation rule fixed in advance.
+
+## Frozen inputs
+
+| File | SHA-256 |
+|---|---|
+| `phase4_simulator.py` | `69e7037d576d25a50329bd8785d63a9db2364addf399c4c0827ebe329a53e23b` |
+| `phase4_fast.cpp` | `6c4dfe325ede28b69525b264d3954e317ba327f8c311add3b4b896ddb78a5b1c` |
+| `phase4_fast.py` | `f694ec079bc33c00fa2855c1031da49e9fcfa27c2c7f12e506bbb145bdb97977` |
+| `phase4_lookup.py` | `d6d4752966939a22538fe2bbe6301cf82406bb4e318b8395441b1edeb92cd99a` |
+| `phase4_vidur_v1.json` | `812e38710c6e03bb5e3dc09eb7bab49fb4a1b8e535100064476140c6ff748c7d` |
+| `phase4_vidur_gpu_v1.json` | `63dfae019ec8dae6f66286e8b9edb77d1491dbe66df520adaba4384a0ba4c1f9` |
+| `phase4_rates.csv` | `a12e18885234c116ea118d4ed1deaf1f514f68f21cff33fd79ea1f2afae70cc7` |
+| `phase4_synthetic.py` | `3b7b7a15b246d5cd9584d33db88544426705ab239528038e39b20293a05ef168` |
+| `phase4_traces.py` | `e81c9efa5c96bd781ca44c76c115882470ba2ccf4a71f7dc556dab2aecf774bc` |
+| `phase4_trace_manifests.json` | `4c72398ed2560f736b928390d86640cd6e1ee3873d4b1ada630cd2bebc2ea17a` |
+| `phase4_study.py` | `34417f71a5718af6e6cf2909c8375d08183fd73d1637aa2bb8912fd1101eb97c` |
+| `phase4_analysis.py` | `482420582bdbf0e563c2f3131ceeac9bd9b8a0b45b1e859ec09c3820f9e1ff41` |
 
 ## Research questions and hypotheses
 
@@ -138,7 +155,7 @@ The run is valid only if every check below passes; a failed check stops analysis
 **During and after running**
 
 - [ ] Native and Python replays agree exactly on a seeded random 2% of conditions (selection seed 20261240), drawn across every policy, budget and compute setting.
-- [ ] Ample-memory control: at a budget where all 600 requests fit at full length, fixed and paged16p give identical request timing.
+- [ ] **Ample-memory control.** Use 600 short generation-heavy requests with Poisson arrivals, seed 20261219, a budget of 524,288 slots and `max_num_seqs = 256`. Use the 487,819-slot rate at ρ = 0.5 (30.8 requests/s). Under the main compute model, `fixed` and `paged16p` must give identical admission, first-token and completion times for every request.
 - [ ] Every condition drains completely; no batch falls outside the lookup table; the accounting invariants in the simulator hold.
 - [ ] Every paged condition has exactly one matched fixed condition with the same workload hash.
 

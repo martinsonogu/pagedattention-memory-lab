@@ -2,7 +2,7 @@
 
 **Historical record at commit `17f7571d`.** The [capacity table](PHASE4_RATES.md) supersedes this design. Reproduction commands below require that historical checkout.
 
-This exploratory run uses only fixed reservation on the excluded pilot seed 20261117. It contributes no observations to Study 2. The [draft](PHASE4_ANALYSIS_PLAN_DRAFT.md) remains unfrozen.
+This exploratory run uses only fixed reservation on the excluded pilot seed 20261117. It contributes no observations to Study 2. The [frozen plan](PHASE4_ANALYSIS_PLAN.md) supersedes this historical draft.
 
 **Proposed common grid in requests/s** — 128, 256, 512, 1,024, 2,048, 4,096, 8,192. The highest observed primary crossing was 4,096, so 8,192 is the smallest doubling endpoint allowed by the draft. Under the GPU-only sensitivity model the maximum was 2,048. Both settings use the same proposed rates for pairing.
 
