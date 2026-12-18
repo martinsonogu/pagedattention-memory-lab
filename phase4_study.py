@@ -7,12 +7,14 @@ from multiprocessing import Pool
 from pathlib import Path
 import subprocess
 
-from phase4_design import (SEEDS, audit_sample, digest, file_hash, grid,
+from phase4_capacity import measure
+from phase4_design import (SEEDS, rates, trace_inputs, window_hashes, audit_sample, digest, file_hash, grid,
                            record, sources, timing, window, workload)
 
 
 def check_control(folder, native):
-    rows, sha = workload(folder, SEEDS[0], ("long", "generation-heavy", "poisson"), 32)
+    definition = ("long", "generation-heavy", "poisson")
+    rows, sha = workload(folder, SEEDS[0], definition, rates()[definition, 32768][1.5])
     fixed, _ = timing(rows, 600*2048, "batch", "fixed", native)
     paged, _ = timing(rows, 600*2048, "batch", "paged16p", native)
     if fixed != paged:
@@ -37,13 +39,16 @@ def main():
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
     if freeze["commit"] != head or freeze["sources"] != sources():
         raise ValueError("frozen commit or source hashes differ")
-    windows = {str(s): window(args.windows, s)[1] for s in SEEDS}
-    if freeze["windows"] != {str(s): file_hash(args.windows/f"{s}.json") for s in SEEDS}:
+    windows = {key: window(args.windows, s, count)[1] for key,s,count in trace_inputs()}
+    if freeze["windows"] != window_hashes(args.windows):
         raise ValueError("trace input mismatch")
     jobs = list(grid())
     selected = audit_sample(jobs)
     out = args.output
     out.mkdir(parents=True, exist_ok=False)
+    # Reporting only. Never use GPU capacity to choose arrivals or primary strata.
+    gpu = [dict(length=d[0], split=d[1], pattern=d[2], budget=b,
+                **measure(args.windows, args.native, d, b, "gpu")) for d,b in rates()]
     control = check_control(args.windows, args.native)
     task = partial(run_job, folder=args.windows, native=args.native, selected=selected)
     path = out/"conditions.csv"
@@ -53,7 +58,7 @@ def main():
                 writer = csv.DictWriter(stream, list(row), lineterminator="\n")
                 writer.writeheader()
             writer.writerow(row)
-    manifest = dict(freeze=freeze, windows=windows, control=control,
+    manifest = dict(gpu_capacity=gpu, freeze=freeze, windows=windows, control=control,
                     native_sha256=file_hash(args.native) if args.native else None,
                     audit_hash=digest(sorted(selected)), conditions=file_hash(path))
     (out/"manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2)+"\n")

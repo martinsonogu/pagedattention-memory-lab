@@ -157,7 +157,7 @@ def _sample(pairs, times, stats, tokenizer, share_hash, azure_hash, seed, count,
     return requests, manifest
 
 
-def build_windows(sharegpt, azure, tokenizer_json, seeds, folder):
+def build_windows(sharegpt, azure, tokenizer_json, seeds, folder, count=600):
     """Tokenize once and preserve elapsed nanoseconds for all target rates."""
     counter, tokenizer = _counter(tokenizer_json, False)
     pairs, stats = _lengths(sharegpt, counter)
@@ -166,7 +166,7 @@ def build_windows(sharegpt, azure, tokenizer_json, seeds, folder):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     for seed in seeds:
-        rows, meta = _sample(pairs, times, stats, tokenizer, *hashes, seed, 600,
+        rows, meta = _sample(pairs, times, stats, tokenizer, *hashes, seed, count,
                              Fraction(1, 10**6), Fraction(1), False, None)
         print(seed, save(folder / f"{seed}.json", rows, meta), flush=True)
 

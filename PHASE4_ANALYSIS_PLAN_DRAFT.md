@@ -50,25 +50,23 @@ The native C++ replay may be used for speed. It is accepted only if it matches t
 
 ## Workloads, load and memory grid, seeds
 
-The design crosses 17 workload definitions, 3 memory budgets, 7 arrival rates, 8 policies and 2 compute settings over 20 new seeds: 114,240 conditions in all.
+The design crosses 17 workload definitions, 3 memory budgets, 7 load levels, 8 policies and 2 compute settings over 20 new seeds: 114,240 conditions in all. Load is set relative to fixed reservation’s measured capacity, so every definition is observed both below and above saturation.
 
 | Factor | Levels |
 | --- | --- |
 | Synthetic workloads | 16 definitions: length (short, medium, long, mixed) × split (generation-heavy, prompt-heavy) × arrival pattern (Poisson, bursty), using Phase 3 length draws |
 | Real-trace workload | 1 definition: first-turn ShareGPT lengths, Llama-3 tokenizer (no fallback), Azure LLM inference 2023 arrival shape |
-| Requests per workload | 600; latency measured over requests 100–500 by arrival order |
 | Memory budgets | 8,192 and 32,768 slots (memory-constrained), and 487,819 slots (weights-only A100 ceiling) |
-| Arrival rates, small budgets | 0.5, 1, 2, 4, 8, 16, 32 requests/s |
-| Arrival rates, 487,819 slots | Proposed 128, 256, 512, 1,024, 2,048, 4,096, 8,192 requests/s (see range findings below) |
+| Requests per workload | 600 at 8,192 and 32,768 slots; 3,000 at 487,819 slots |
+| Measured window | Middle two-thirds by arrival order: ranks 100–500 of 600, 500–2,500 of 3,000 |
+| Load levels | ρ = 0.25, 0.5, 0.75, 0.9, 1.1, 1.5, 2.0 times fixed’s measured capacity for that definition and budget |
 | Policies | The 8 in the policy table |
 | Compute settings | Main (CPU proxy) and GPU-only sensitivity |
 | Seeds | 20 consecutive integers, 20261219–20261238 |
 
 **Real trace at a target rate.** Inter-arrival times from a seeded contiguous Azure window are rescaled so the window’s mean rate equals each target rate. Burst shape is kept; only the time scale changes.
 
-**Range-finding run for the large budget.** Before freezing, fixed reservation alone is run on seed 20261117 for all 17 definitions over rates doubling from 1 request/s. The seven Study 2 rates are the doubling sequence whose top rate is at least twice the highest saturation rate found. That run uses a pilot seed, is excluded from inference, and its chosen rates are written into this plan before it is frozen.
-
-**Range findings for review (2026-12-18).** The [fixed-only run](PHASE4_RANGE.md) on seed 20261117 found a maximum observed primary crossing of 4,096 requests/s with the CPU proxy and 2,048 with GPU time alone. The proposed common seven-rate sequence is **128, 256, 512, 1,024, 2,048, 4,096, 8,192 requests/s**. Nine definitions never crossed under either setting, even at simultaneous arrival. The proposed grid starts above several primary crossings and all range-run p95 crossings. Review this coverage before freezing. The sensitivity baseline for the actual analysis remains the lowest rate in each budget’s own grid.
+**Capacity measurement run.** Before freezing, fixed reservation is replayed under the main compute model on pilot seed 20261117 for every definition and budget, with 3,000 requests all arriving at tick 0. Capacity μ is the number of completions per second between the 20th and 80th percentile completion times, which excludes the start-up and drain. Each Study 2 arrival rate is ρ × μ, rounded to three significant figures, and the full rate table is appended to this plan before it is frozen. The GPU-only setting reuses the same rates so that arrivals stay paired; its own ρ is reported alongside. The run is excluded from inference.
 
 **Budget interpretation.** 8,192 and 32,768 slots stand for a memory-constrained server (1 GiB and 4 GiB of KV cache: a smaller GPU, a larger model or a shared deployment). 487,819 slots is a weights-only ceiling, not a measured runtime capacity; the paper states both.
 
@@ -78,18 +76,18 @@ The primary outcomes are mean and p95 end-to-end latency over the measured windo
 
 | Outcome | Definition | Role |
 | --- | --- | --- |
-| Mean latency | Mean of completion − arrival over requests 100–500 | Primary |
-| p95 latency | Nearest-rank 95th percentile over the same requests | Primary |
-| Time to first token | Mean of first token − arrival, same requests | Secondary |
-| Makespan | Last completion over all 600 requests | Secondary |
+| Mean latency | Mean of completion − arrival over the measured window | Primary |
+| p95 latency | Nearest-rank 95th percentile over the measured window | Primary |
+| Time to first token | Mean of first token − arrival over the measured window | Secondary |
+| Makespan | Last completion over all requests | Secondary |
 | Throughput | Generated tokens ÷ makespan | Secondary |
 | Diagnostics | Peak residency, growth stalls, preemptions, recomputed tokens, admission blocking | Descriptive |
 
 Times are reported in milliseconds (ticks × 0.001). Relative effects use the matched fixed condition as denominator.
 
-**Saturation rule (primary).** A condition is *at or above saturation* when, under fixed reservation, the seed-averaged mean admission wait in the measured window is at least the seed-averaged mean in-service time (completion − admission). Otherwise it is *below saturation*. The rule is applied per workload definition, budget, rate and compute setting, using all 20 seeds.
+**Saturation rule (primary).** A condition is *at or above saturation* when its load ratio ρ is at least 1, meaning requests arrive at least as fast as fixed reservation can complete them; otherwise it is *below saturation*. Because the load grid skips ρ = 1, each definition and budget has four levels below saturation (0.25–0.9) and three above (1.1–2.0).
 
-**Saturation rule (sensitivity).** The pilot’s rule: the lowest rate at which fixed’s seed-averaged p95 exceeds twice its value at the lowest rate in the grid; that rate and all higher rates count as saturated. Unlike the primary rule, this one cannot flag a condition that is already saturated at the lowest rate, which happened in 6 of 96 pilot workloads.
+**Saturation rule (sensitivity).** The lowest load level at which fixed’s seed-averaged p95 exceeds twice its value at ρ = 0.25; that level and all higher levels count as saturated. This rule reacts to queueing that builds before capacity is reached, so it usually flags saturation earlier than the primary rule.
 
 Each rule assigns each condition to one stratum. Both classifications are published with the results.
 
@@ -122,9 +120,9 @@ The p95 estimate below saturation is reported with its 98.75% interval but makes
 8. paged16p\_wm1 versus paged16p, showing whether a 1% watermark changes the primary result.
 9. Hardware check (protocol in the next paragraph), reported as agreement with the simulator, not as an effect estimate.
 
-**Hardware check protocol.** On one A100 80GB with vLLM (version pinned at freeze), Llama-3-8B FP16, run the long generation-heavy Poisson workload at 32,768 slots, at one rate below and one at or above saturation, under fixed and paged16p: four conditions, one seed. The KV budget is set with `--num-gpu-blocks-override` (2,048 blocks of 16). Fixed reservation is emulated by capping concurrency at budget ÷ 2,048 = 16 requests; paged16p uses vLLM’s default recompute preemption with a 256-request cap. Agreement means the sign of the paged-versus-fixed latency difference matches the simulator in each condition; measured-to-simulated latency ratios are also reported. The concurrency cap approximates fixed reservation rather than reproducing it. If no GPU is available, this check is logged as a deviation and stated as a limitation.
+**Hardware check protocol.** On one A100 80GB with vLLM (version pinned at freeze), Llama-3-8B FP16, run the long generation-heavy Poisson workload at 32,768 slots, at ρ = 0.5 and ρ = 1.5, under fixed and paged16p: four conditions, one seed. The KV budget is set with `--num-gpu-blocks-override` (2,048 blocks of 16). Fixed reservation is emulated by capping concurrency at budget ÷ 2,048 = 16 requests; paged16p uses vLLM’s default recompute preemption with a 256-request cap. Agreement means the sign of the paged-versus-fixed latency difference matches the simulator in each condition; measured-to-simulated latency ratios are also reported. The concurrency cap approximates fixed reservation rather than reproducing it. If no GPU is available, this check is logged as a deviation and stated as a limitation.
 
-**Regime map.** For each workload definition and budget, the paged16p effect is plotted against load ratio ρ = rate ÷ fixed’s primary-rule saturation rate. A depth-3 regression tree on cell-level effects, with ρ, split, length, pattern and budget as inputs, summarises where paging wins; it is descriptive and its splits make no claim.
+**Regime map.** For each workload definition and budget, the paged16p effect is plotted against load ratio ρ. A depth-3 regression tree on cell-level effects, with ρ, split, length, pattern and budget as inputs, summarises where paging wins; it is descriptive and its splits make no claim.
 
 ## Integrity checks, deviations and freezing procedure
 
@@ -135,7 +133,7 @@ The run is valid only if every check below passes; a failed check stops analysis
 - [ ] All tests pass, including the Phase 3 equivalence tests with default Phase 4 settings.
 - [ ] Tests cover the new 256-request concurrency cap, including that it never changes results when fewer than 256 requests are resident.
 - [ ] The real-trace workload is built with the Llama-3 tokenizer; its manifest shows no fallback.
-- [ ] The range-finding run is complete and its chosen large-budget rates are written into this plan.
+- [ ] The capacity measurement run is complete and its rate table is appended to this plan.
 
 **During and after running**
 
@@ -153,7 +151,65 @@ The run is valid only if every check below passes; a failed check stops analysis
 Five design choices are fixed here, each with the reason it was preferred over the alternative.
 
 1. **H1 is a non-inferiority test, not equivalence.** The claim of interest is that paging with preemption does not hurt below saturation. An equivalence test could fail because paging is substantially *better*, as the pilot showed at 8,192 slots, which would misstate a favourable result as a failure.
-2. **The waiting-versus-service rule is the primary saturation rule.** It classifies each condition on its own, including workloads already saturated at the lowest rate (6 of 96 in the pilot), which the p95-doubling rule cannot flag. The p95-doubling rule is kept as a sensitivity analysis.
+2. **Saturation is defined by load relative to fixed’s measured capacity.** An earlier draft classified saturation by whether waiting exceeded service time. The large-budget range-finding run (commit `17f7571`) showed that rule fails in finite replays: at 487,819 slots fixed admits 238 requests at once, so 9 of 17 definitions never crossed it even with all 600 arrivals simultaneous. Load ratio ρ is the standard queueing definition, does not depend on the length of the run, and places every definition on both sides of saturation by design.
 3. **paged16p is the primary policy.** It isolates preemption as the single change from Study 1’s paged16. The 1% watermark (vLLM’s default) differed by under 3 percentage points in the pilot and is reported as secondary analysis 8.
-4. **The 487,819-slot budget is a separate realism check.** Its rates are on a different scale, so pooling it would change what the primary estimate means. It is reported on its own as secondary analysis 7.
+4. **The 487,819-slot budget is a separate realism check.** It runs 3,000 requests so that the measured window reaches steady state with up to 238 requests in service, and it is never pooled with the primary budgets. At this budget fixed already admits 238 requests against a 256-request cap, so a small paging effect is expected there; reporting it shows when paging stops mattering.
 5. **A hardware check is pre-specified but not required.** It costs a few GPU-hours and answers the reviewers’ main objection to Study 1. Running it is planned; if no GPU is available, its absence is logged as a deviation rather than silently dropped.
+
+## Appendix A. Capacity measurement
+
+Excluded pilot seed 20261117, main compute with the CPU proxy, fixed only. All 3,000 requests arrive at tick zero. Nearest-rank completion times at ranks 600 and 2,400 define the interval (t20, t80]. All completions tied at t80 count. The [CSV](phase4_rates.csv) records both endpoints in microsecond ticks and the count. All rates are requests/s. Multiply unrounded capacity by each ρ and round once to three significant figures. Both compute settings use these same targets. Paired synthetic patterns have identical lengths and simultaneous arrivals here.
+
+| Length | Split | Pattern | Slots | Capacity | ρ 0.25 | ρ 0.5 | ρ 0.75 | ρ 0.9 | ρ 1.1 | ρ 1.5 | ρ 2 |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| short | generation-heavy | poisson | 8192 | 3.7125659 | 0.928 | 1.86 | 2.78 | 3.34 | 4.08 | 5.57 | 7.43 |
+| short | generation-heavy | poisson | 32768 | 13.730806 | 3.43 | 6.87 | 10.3 | 12.4 | 15.1 | 20.6 | 27.5 |
+| short | generation-heavy | poisson | 487819 | 61.622754 | 15.4 | 30.8 | 46.2 | 55.5 | 67.8 | 92.4 | 123 |
+| short | generation-heavy | bursty | 8192 | 3.7125659 | 0.928 | 1.86 | 2.78 | 3.34 | 4.08 | 5.57 | 7.43 |
+| short | generation-heavy | bursty | 32768 | 13.730806 | 3.43 | 6.87 | 10.3 | 12.4 | 15.1 | 20.6 | 27.5 |
+| short | generation-heavy | bursty | 487819 | 61.622754 | 15.4 | 30.8 | 46.2 | 55.5 | 67.8 | 92.4 | 123 |
+| short | prompt-heavy | poisson | 8192 | 6.0414551 | 1.51 | 3.02 | 4.53 | 5.44 | 6.65 | 9.06 | 12.1 |
+| short | prompt-heavy | poisson | 32768 | 21.31262 | 5.33 | 10.7 | 16.0 | 19.2 | 23.4 | 32.0 | 42.6 |
+| short | prompt-heavy | poisson | 487819 | 65.447323 | 16.4 | 32.7 | 49.1 | 58.9 | 72.0 | 98.2 | 131 |
+| short | prompt-heavy | bursty | 8192 | 6.0414551 | 1.51 | 3.02 | 4.53 | 5.44 | 6.65 | 9.06 | 12.1 |
+| short | prompt-heavy | bursty | 32768 | 21.31262 | 5.33 | 10.7 | 16.0 | 19.2 | 23.4 | 32.0 | 42.6 |
+| short | prompt-heavy | bursty | 487819 | 65.447323 | 16.4 | 32.7 | 49.1 | 58.9 | 72.0 | 98.2 | 131 |
+| medium | generation-heavy | poisson | 8192 | 0.5740009 | 0.144 | 0.287 | 0.431 | 0.517 | 0.631 | 0.861 | 1.15 |
+| medium | generation-heavy | poisson | 32768 | 2.1641393 | 0.541 | 1.08 | 1.62 | 1.95 | 2.38 | 3.25 | 4.33 |
+| medium | generation-heavy | poisson | 487819 | 10.931124 | 2.73 | 5.47 | 8.20 | 9.84 | 12.0 | 16.4 | 21.9 |
+| medium | generation-heavy | bursty | 8192 | 0.5740009 | 0.144 | 0.287 | 0.431 | 0.517 | 0.631 | 0.861 | 1.15 |
+| medium | generation-heavy | bursty | 32768 | 2.1641393 | 0.541 | 1.08 | 1.62 | 1.95 | 2.38 | 3.25 | 4.33 |
+| medium | generation-heavy | bursty | 487819 | 10.931124 | 2.73 | 5.47 | 8.20 | 9.84 | 12.0 | 16.4 | 21.9 |
+| medium | prompt-heavy | poisson | 8192 | 4.0515118 | 1.01 | 2.03 | 3.04 | 3.65 | 4.46 | 6.08 | 8.10 |
+| medium | prompt-heavy | poisson | 32768 | 10.049414 | 2.51 | 5.02 | 7.54 | 9.04 | 11.1 | 15.1 | 20.1 |
+| medium | prompt-heavy | poisson | 487819 | 15.885255 | 3.97 | 7.94 | 11.9 | 14.3 | 17.5 | 23.8 | 31.8 |
+| medium | prompt-heavy | bursty | 8192 | 4.0515118 | 1.01 | 2.03 | 3.04 | 3.65 | 4.46 | 6.08 | 8.10 |
+| medium | prompt-heavy | bursty | 32768 | 10.049414 | 2.51 | 5.02 | 7.54 | 9.04 | 11.1 | 15.1 | 20.1 |
+| medium | prompt-heavy | bursty | 487819 | 15.885255 | 3.97 | 7.94 | 11.9 | 14.3 | 17.5 | 23.8 | 31.8 |
+| long | generation-heavy | poisson | 8192 | 0.21844743 | 0.0546 | 0.109 | 0.164 | 0.197 | 0.240 | 0.328 | 0.437 |
+| long | generation-heavy | poisson | 32768 | 0.78333892 | 0.196 | 0.392 | 0.588 | 0.705 | 0.862 | 1.18 | 1.57 |
+| long | generation-heavy | poisson | 487819 | 3.6186534 | 0.905 | 1.81 | 2.71 | 3.26 | 3.98 | 5.43 | 7.24 |
+| long | generation-heavy | bursty | 8192 | 0.21844743 | 0.0546 | 0.109 | 0.164 | 0.197 | 0.240 | 0.328 | 0.437 |
+| long | generation-heavy | bursty | 32768 | 0.78333892 | 0.196 | 0.392 | 0.588 | 0.705 | 0.862 | 1.18 | 1.57 |
+| long | generation-heavy | bursty | 487819 | 3.6186534 | 0.905 | 1.81 | 2.71 | 3.26 | 3.98 | 5.43 | 7.24 |
+| long | prompt-heavy | poisson | 8192 | 3.0001345 | 0.750 | 1.50 | 2.25 | 2.70 | 3.30 | 4.50 | 6.00 |
+| long | prompt-heavy | poisson | 32768 | 5.2887456 | 1.32 | 2.64 | 3.97 | 4.76 | 5.82 | 7.93 | 10.6 |
+| long | prompt-heavy | poisson | 487819 | 6.6527002 | 1.66 | 3.33 | 4.99 | 5.99 | 7.32 | 9.98 | 13.3 |
+| long | prompt-heavy | bursty | 8192 | 3.0001345 | 0.750 | 1.50 | 2.25 | 2.70 | 3.30 | 4.50 | 6.00 |
+| long | prompt-heavy | bursty | 32768 | 5.2887456 | 1.32 | 2.64 | 3.97 | 4.76 | 5.82 | 7.93 | 10.6 |
+| long | prompt-heavy | bursty | 487819 | 6.6527002 | 1.66 | 3.33 | 4.99 | 5.99 | 7.32 | 9.98 | 13.3 |
+| mixed | generation-heavy | poisson | 8192 | 0.84868557 | 0.212 | 0.424 | 0.637 | 0.764 | 0.934 | 1.27 | 1.70 |
+| mixed | generation-heavy | poisson | 32768 | 3.126483 | 0.782 | 1.56 | 2.34 | 2.81 | 3.44 | 4.69 | 6.25 |
+| mixed | generation-heavy | poisson | 487819 | 14.743375 | 3.69 | 7.37 | 11.1 | 13.3 | 16.2 | 22.1 | 29.5 |
+| mixed | generation-heavy | bursty | 8192 | 0.84868557 | 0.212 | 0.424 | 0.637 | 0.764 | 0.934 | 1.27 | 1.70 |
+| mixed | generation-heavy | bursty | 32768 | 3.126483 | 0.782 | 1.56 | 2.34 | 2.81 | 3.44 | 4.69 | 6.25 |
+| mixed | generation-heavy | bursty | 487819 | 14.743375 | 3.69 | 7.37 | 11.1 | 13.3 | 16.2 | 22.1 | 29.5 |
+| mixed | prompt-heavy | poisson | 8192 | 4.8087376 | 1.20 | 2.40 | 3.61 | 4.33 | 5.29 | 7.21 | 9.62 |
+| mixed | prompt-heavy | poisson | 32768 | 12.846706 | 3.21 | 6.42 | 9.64 | 11.6 | 14.1 | 19.3 | 25.7 |
+| mixed | prompt-heavy | poisson | 487819 | 22.320734 | 5.58 | 11.2 | 16.7 | 20.1 | 24.6 | 33.5 | 44.6 |
+| mixed | prompt-heavy | bursty | 8192 | 4.8087376 | 1.20 | 2.40 | 3.61 | 4.33 | 5.29 | 7.21 | 9.62 |
+| mixed | prompt-heavy | bursty | 32768 | 12.846706 | 3.21 | 6.42 | 9.64 | 11.6 | 14.1 | 19.3 | 25.7 |
+| mixed | prompt-heavy | bursty | 487819 | 22.320734 | 5.58 | 11.2 | 16.7 | 20.1 | 24.6 | 33.5 | 44.6 |
+| sharegpt | trace | azure | 8192 | 1.2058248 | 0.301 | 0.603 | 0.904 | 1.09 | 1.33 | 1.81 | 2.41 |
+| sharegpt | trace | azure | 32768 | 4.3831114 | 1.10 | 2.19 | 3.29 | 3.94 | 4.82 | 6.57 | 8.77 |
+| sharegpt | trace | azure | 487819 | 18.066124 | 4.52 | 9.03 | 13.5 | 16.3 | 19.9 | 27.1 | 36.1 |

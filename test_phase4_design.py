@@ -37,16 +37,29 @@ class DesignTests(unittest.TestCase):
                                      timing(rows, budget, "batch", policy))
 
     def test_fixed_seed_average_rules(self):
-        def pair(wait, p95):
-            return [dict(policy="fixed", wait_sum=w, service_sum=10, p95_ticks=t)
-                    for w,t in zip(wait, p95)]
-        fixed = {1: pair([1,19], [5,15]), 2: pair([9,10], [12,28]),
-                 4: pair([11,11], [12,29]), 8: pair([0,0], [5,5])}
-        self.assertEqual(classify(fixed), {1:(True,False), 2:(False,False),
-                                           4:(True,True), 8:(False,True)})
-        fixed[1][0]["policy"] = "paged16p"
+        def pair(a, b):
+            return [dict(policy="fixed", p95_ticks=t) for t in (a,b)]
+        fixed = {0.25: pair(5,15), 0.5: pair(12,28), 0.75: pair(12,29), 1.1: pair(5,5)}
+        self.assertEqual(classify(fixed), {0.25:(False,False), 0.5:(False,False),
+                                           0.75:(False,True), 1.1:(True,True)})
+        fixed[0.5][0]["policy"] = "paged16p"
         with self.assertRaises(ValueError):
             classify(fixed)
+        with self.assertRaises(ValueError):
+            classify({0.5: pair(2,3)})
+
+    def test_capacity_and_window(self):
+        from phase4_capacity import capacity
+        from phase4_design import measured, rates, RHOS
+        result = capacity([i//7 for i in reversed(range(3000))])
+        self.assertEqual(result["t20_ticks"], 85)
+        self.assertEqual(result["t80_ticks"], 342)
+        self.assertEqual(result["completions"], 257*7)
+        self.assertEqual(result["capacity_rps"], 7e6)
+        for count, low, high in [(600,100,500), (3000,500,2500)]:
+            self.assertEqual(range(1,count+1)[measured(count)], range(low,high+1))
+        self.assertEqual(len(rates()), 51)
+        self.assertTrue(all(tuple(r)==RHOS for r in rates().values()))
 
     def test_target_rate(self):
         rows = [Request(t, 3, 4) for t in (5,5,6,9)]
@@ -79,6 +92,7 @@ class DesignTests(unittest.TestCase):
                     total = (100 if policy == "fixed" else 80)*rate
                     rows.append(dict(seed=seed, length="toy", split="generation-heavy",
                                      pattern="toy", budget=8192, rate=rate, compute="batch",
+                                     measured=401, rho=0.25 if rate==1 else 1.5,
                                      policy=policy, wait_sum=0 if rate == 1 else total//2,
                                      service_sum=total if rate == 1 else total//2,
                                      latency_sum=total, p95_ticks=total, ttft_sum=1,
@@ -89,3 +103,22 @@ class DesignTests(unittest.TestCase):
         est = estimates(data, np.array([np.arange(20)]))
         self.assertEqual(decisions(est), {"H1":True, "H2":True})
         self.assertAlmostEqual(est.iloc[0].change_pct, -20)
+
+    def test_table_drives_both_compute_settings(self):
+        from phase4_design import grid, rates, count_for, LARGE
+        for job in grid():
+            seed, length, split, pattern, budget, rho, rate, mode, policy = job
+            self.assertEqual(rate, rates()[(length, split, pattern), budget][rho])
+            self.assertEqual(count_for(budget), 3000 if budget == LARGE else 600)
+
+    def test_long_window_normalization(self):
+        import pandas as pd
+        from phase4_analysis import prepare
+        rows = [dict(seed=1, length="toy", split="toy", pattern="toy", budget=budget,
+                     compute="gpu", policy="fixed", rate=13, rho=0.25, measured=n,
+                     latency_sum=n*3000, p95_ticks=4000, ttft_sum=n*500, makespan=100000,
+                     generated=40, wait_sum=n*1000, service_sum=n*2000)
+                for budget,n in [(8192,401),(487819,2001)]]
+        df, _ = prepare(pd.DataFrame(rows))
+        self.assertEqual(list(df.mean_ms), [3,3])
+        self.assertEqual(list(df.ttft_ms), [0.5,0.5])

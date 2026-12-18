@@ -77,10 +77,12 @@ import os
 from pathlib import Path
 from phase4_traces import build_windows
 data = Path(os.environ["DATA"])
-build_windows(data/"ShareGPT_V3_unfiltered_cleaned_split.json",
-              data/"AzureLLMInferenceTrace_conv.csv", data/"tokenizer.json",
-              [20261117, *range(20261219, 20261239)], Path(os.environ["work"])/"windows")
+windows = Path(os.environ["work"])/"windows"
+for count, folder in [(600, windows), (3000, windows/"3000")]:
+    build_windows(data/"ShareGPT_V3_unfiltered_cleaned_split.json",
+                  data/"AzureLLMInferenceTrace_conv.csv", data/"tokenizer.json",
+                  [20261117, *range(20261219, 20261239)], folder, count)
 PY
 ```
 
-[Window manifests](phase4_trace_manifests.json) record the input and output digests, Azure start indexes and tokenizer for all 21 files. Each contains 600 paired lengths and rebased nanosecond arrivals (`ms_per_tick=1/1000000`). All use `allow_fallback=false`. The runner verifies the file hashes and converts the original offsets directly to target-rate ticks at 0.001 ms/tick. Avoid applying `--target-rate` to these reusable source windows during building.
+[Window manifests](phase4_trace_manifests.json) record the input and output digests, Azure start indexes and tokenizer for all 42 files. Each contains 600 or 3,000 paired lengths and rebased nanosecond arrivals (`ms_per_tick=1/1000000`). All use `allow_fallback=false`. The runner uses 600-request windows for the two smaller budgets and 3,000-request windows for the largest. It verifies the file hashes and converts the original offsets directly to target-rate ticks at 0.001 ms/tick. Avoid applying `--target-rate` to these reusable source windows during building.

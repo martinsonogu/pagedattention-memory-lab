@@ -8,10 +8,10 @@ import random
 import numpy as np
 
 from phase4_design import (COUNTERS, KEYS, LARGE, POLICIES, SEEDS, audit_sample,
-                           classify, digest, file_hash, grid, sources)
+                           classify, count_for, digest, file_hash, grid, measured, sources, trace_inputs)
 
 CELL = ["length", "split", "pattern", "budget", "compute"]
-PAIR = ["seed", *CELL, "rate"]
+PAIR = ["seed", *CELL, "rho", "rate"]
 METRICS = ["mean_ms", "p95_ms", "ttft_ms", "makespan_ms", "tokens_per_s"]
 FACTORS = ["split", "length", "pattern", "budget"]
 
@@ -23,7 +23,7 @@ def checked_rows(folder):
     audit = audit_sample(jobs)
     if (manifest["freeze"]["sources"] != sources() or manifest["conditions"] != file_hash(path)
             or manifest["audit_hash"] != digest(sorted(audit)) or not manifest["control"]["timing_hash"]
-            or set(manifest["windows"]) != set(map(str, SEEDS))
+            or set(manifest["windows"]) != {k for k,_,_ in trace_inputs()}
             or any(m["allow_fallback"] or m["tokenizer"]["name"] != "tokenizers-json"
                    for m in manifest["windows"].values())):
         raise ValueError("invalid provenance")
@@ -34,10 +34,14 @@ def checked_rows(folder):
                 raise ValueError("missing, duplicate or unexpected condition")
             if row["verified"] != str(job in audit):
                 raise ValueError("incorrect verification sample")
-            for name in ("seed", "budget", "wait_sum", "service_sum", "latency_sum",
+            for name in ("seed", "budget", "count", "measured", "wait_sum", "service_sum", "latency_sum",
                          "p95_ticks", "ttft_sum", "generated", *COUNTERS):
                 row[name] = int(row[name])
             row["rate"] = float(row["rate"])
+            row["rho"] = float(row["rho"])
+            count = count_for(row["budget"])
+            if row["count"] != count or row["measured"] != len(range(count)[measured(count)]):
+                raise ValueError("incorrect measurement window")
             if row["policy"] == "fixed":
                 fixed_hash = row["workload_hash"]
             if (len(fixed_hash) != 64 or row["workload_hash"] != fixed_hash or
@@ -51,22 +55,21 @@ def checked_rows(folder):
 
 def prepare(df):
     import pandas as pd
-    df["mean_ms"] = df.latency_sum/401000
+    df["mean_ms"] = df.latency_sum/(1000*df.measured)
     df["p95_ms"] = df.p95_ticks/1000
-    df["ttft_ms"] = df.ttft_sum/401000
+    df["ttft_ms"] = df.ttft_sum/(1000*df.measured)
     df["makespan_ms"] = df.makespan/1000
     df["tokens_per_s"] = df.generated*1e6/df.makespan
-    df["wait_ms"] = df.wait_sum/401000
-    df["service_ms"] = df.service_sum/401000
+    df["wait_ms"] = df.wait_sum/(1000*df.measured)
+    df["service_ms"] = df.service_sum/(1000*df.measured)
     flags = []
     for key, group in df[df.policy == "fixed"].groupby(CELL):
-        series = {r: part.to_dict("records") for r,part in group.groupby("rate")}
+        series = {r: part.to_dict("records") for r,part in group.groupby("rho")}
         classes = classify(series)
-        threshold = next((r for r,(sat,_) in classes.items() if sat), None)
-        for r, (primary, sensitivity) in classes.items():
-            flags.append((*key, r, primary, sensitivity, threshold, r/threshold if threshold else None))
-    labels = pd.DataFrame(flags, columns=[*CELL, "rate", "primary", "doubling", "threshold", "rho"])
-    return df.merge(labels, on=[*CELL,"rate"], validate="many_to_one"), labels
+        for rho, (primary, sensitivity) in classes.items():
+            flags.append((*key, rho, primary, sensitivity))
+    labels = pd.DataFrame(flags, columns=[*CELL, "rho", "primary", "doubling"])
+    return df.merge(labels, on=[*CELL,"rho"], validate="many_to_one"), labels
 
 
 def indices():
@@ -173,7 +176,7 @@ def regime_map(df, out):
     from sklearn.tree import DecisionTreeRegressor, export_text
     from matplotlib.figure import Figure
     data = effects(df[df.policy.isin(["fixed", "paged16p"]) & (df.compute == "batch")])
-    cells = data.groupby([*CELL, "rate"], as_index=False)[["rho", *METRICS[:2]]].mean()
+    cells = data.groupby([*CELL, "rho", "rate"], as_index=False)[METRICS[:2]].mean()
     cells.to_csv(out/"regimes.csv", index=False)
     for scope, part in cells.groupby(cells.budget == LARGE):
         label = "large" if scope else "small"
@@ -189,7 +192,7 @@ def regime_map(df, out):
                 ax.set_xscale("log", base=2)
                 ax.axhline(0, color="gray")
                 ax.axvline(1, color="gray", linestyle=":")
-                ax.set(title=f"{budget} {pattern}", xlabel="Rate / first saturation rate",
+                ax.set(title=f"{budget} {pattern}", xlabel="Design load ratio ρ",
                        ylabel="Change vs fixed (%)")
                 ax.legend(fontsize=6)
             for ax in list(axes.flat)[valid.groupby(["budget","pattern"]).ngroups:]:
@@ -206,8 +209,8 @@ def hardware(df, path):
     """Compare the four separately collected hardware observations to matched simulations."""
     import pandas as pd
     measured = pd.read_csv(path)
-    keys = ["seed", "rate", "policy"]
-    if (len(measured) != 4 or measured.seed.nunique() != 1 or measured.rate.nunique() != 2
+    keys = ["seed", "rho", "policy"]
+    if (len(measured) != 4 or measured.seed.nunique() != 1 or set(measured.rho) != {0.5, 1.5}
             or set(measured.policy) != {"fixed", "paged16p"} or measured.duplicated(keys).any()
             or not np.isfinite(measured[METRICS[:2]]).all().all()
             or (measured[METRICS[:2]] <= 0).any().any()):
@@ -221,7 +224,7 @@ def hardware(df, path):
     for name in METRICS[:2]:
         measured_col, simulated_col = name+"_hardware", name+"_sim"
         paired[name+"_ratio"] = paired[measured_col]/paired[simulated_col]
-        for _, group in paired.groupby("rate"):
+        for _, group in paired.groupby("rho"):
             diff = group.set_index("policy").loc[["fixed","paged16p"],
                                                   [measured_col, simulated_col]].diff().iloc[1]
             paired.loc[group.index, name+"_agreement"] = np.sign(diff.iloc[0]) == np.sign(diff.iloc[1])
@@ -236,6 +239,12 @@ def main():
     parser.add_argument("--hardware", type=Path, help="optional four measured hardware rows")
     args = parser.parse_args()
     df, flags = prepare(pd.DataFrame(checked_rows(args.run)))
+    gpu = pd.DataFrame(json.loads((args.run/"manifest.json").read_text())["gpu_capacity"])
+    gpu_keys = ["length", "split", "pattern", "budget"]
+    df = df.merge(gpu[gpu_keys+["capacity_rps"]], on=gpu_keys, how="left", validate="many_to_one")
+    if not (df.capacity_rps > 0).all():
+        raise ValueError("invalid GPU capacity reference")
+    df["gpu_rho"] = df.rate/df.pop("capacity_rps")
     draws = indices()
     est = estimates(df, draws)
     out = args.output
